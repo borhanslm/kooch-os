@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stand-in for sudo, used only when the base image has none.
+# Root has no password inside this throwaway, network-less container.
+[ $# -eq 0 ] && { echo "usage: sudo command [arguments]"; exit 1; }
+exec su root -s /bin/bash -c "$(printf '%q ' "$@")"
