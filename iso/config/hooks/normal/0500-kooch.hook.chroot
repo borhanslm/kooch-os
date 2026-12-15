@@ -76,6 +76,9 @@ systemctl enable ufw.service
 # Security updates install themselves; firmware is checked only when the user asks.
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 systemctl disable fwupd-refresh.timer || true
+# Snap is there but asleep: the socket wakes the service the first time somebody uses it.
+systemctl disable snapd.service
+systemctl enable snapd.socket
 # Started by hand or by the settings panel, never at log-in
 for a in redshift-gtk onboard-autostart orca-autostart; do
   f=/etc/xdg/autostart/$a.desktop
