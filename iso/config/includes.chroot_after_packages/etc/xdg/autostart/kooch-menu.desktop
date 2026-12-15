@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kooch start menu
+Name[fa]=منوی شروع کوچ
+Exec=kooch-menu --background
+NoDisplay=true
+OnlyShowIn=XFCE;

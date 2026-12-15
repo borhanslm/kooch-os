@@ -1,0 +1,400 @@
+#!/usr/bin/python3
+"""KoochOS start menu: search first, pinned applications below, everything else one click away.
+
+Runs once per session and stays hidden, so it opens instantly. Running it again shows or hides it.
+  kooch-menu               toggle
+  kooch-menu --background  start hidden (used at log-in)
+"""
+import ast
+import json
+import locale
+import operator
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+import gi
+
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+
+locale.setlocale(locale.LC_ALL, '')
+FA = (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG', '')).startswith('fa')
+TEXT = {
+    'search': ('برنامه یا فایل را بنویس', 'Search apps and files'), 'pinned': ('سنجاق‌شده', 'Pinned'), 'all': ('همه‌ی برنامه‌ها', 'All apps'), 'back': ('برگشت', 'Back'),
+    'files': ('فایل‌ها', 'Files'), 'apps': ('برنامه‌ها', 'Apps'), 'calc': ('حساب', 'Calculation'), 'copy': ('برای کپی Enter بزن', 'Press Enter to copy'), 'none': ('چیزی پیدا نشد. نام دیگری را امتحان کن.', 'Nothing found. Try another name.'),
+    'lock': ('قفل', 'Lock'), 'off': ('خاموش کردن، راه‌اندازی دوباره یا خروج', 'Shut down, restart or log out'), 'settings': ('تنظیمات', 'Settings'),
+    'pin': ('سنجاق کردن', 'Pin'), 'unpin': ('برداشتن از سنجاق‌شده‌ها', 'Unpin'),
+}
+T = {k: v[0 if FA else 1] for k, v in TEXT.items()}
+CONFIG = Path(GLib.get_user_config_dir()) / 'kooch/menu.json'
+DEFAULT_PINS = ['firefox-esr', 'thunar', 'libreoffice-writer', 'libreoffice-calc', 'org.xfce.ristretto', 'rhythmbox', 'org.gnome.Rhythmbox3', 'mpv', 'org.xfce.mousepad', 'galculator', 'synaptic', 'xfce4-terminal', 'calamares-install-debian']
+COLUMNS, WIDTH = 5, 660
+CSS = b'''
+#kooch-menu { background: transparent; }
+#kooch-menu .shell { background-color: #1c2340; border: 1px solid #3a4370; }
+#kooch-menu.round .shell { border-radius: 22px; }
+#kooch-menu entry { background: #151b34; color: #f2f3fb; border: 0; box-shadow: none; border-radius: 14px; min-height: 52px; padding: 0 18px; font-size: 130%; caret-color: #ffc49a; }
+#kooch-menu entry image { color: #ffc49a; }
+#kooch-menu .heading { color: #f2f3fb; font-weight: 700; }
+#kooch-menu .group { color: #ffc49a; font-weight: 600; padding: 8px 6px 2px 6px; }
+#kooch-menu .dim { color: #aeb5d6; }
+#kooch-menu button { background: none; border: 0; box-shadow: none; color: #f2f3fb; border-radius: 14px; padding: 10px 6px; }
+#kooch-menu button:hover, #kooch-menu button:focus { background: #2a3258; }
+#kooch-menu button.link { color: #ffc49a; padding: 4px 10px; font-weight: 600; border-radius: 8px; }
+#kooch-menu button.foot { padding: 9px 12px; border-radius: 10px; }
+#kooch-menu list, #kooch-menu row { background: none; color: #f2f3fb; }
+#kooch-menu row { border-radius: 13px; padding: 8px 12px; }
+#kooch-menu row:selected { background: #3a3658; color: #ffffff; }
+#kooch-menu .line { background: #3a4370; min-height: 1px; }
+'''
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Mod: operator.mod, ast.USub: operator.neg, ast.UAdd: operator.pos}
+DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩×÷٫', '01234567890123456789*/.')
+FOLD = str.maketrans({'ي': 'ی', 'ك': 'ک', 'آ': 'ا', 'أ': 'ا', 'إ': 'ا', 'ة': 'ه', '‌': ' '})
+
+
+def fold(s):
+    """Compare Persian text regardless of Arabic letter variants and half-spaces."""
+    return ' '.join(s.casefold().translate(FOLD).split())
+
+
+def calculate(text):
+    """Plain arithmetic only. Returns a string, or None when the text is not a sum."""
+    text = text.translate(DIGITS)
+    if not any(c in text for c in '+-*/%') or len(text) > 60:
+        return None
+
+    def run(n):
+        if isinstance(n, ast.Expression):
+            return run(n.body)
+        if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS:
+            return OPS[type(n.op)](run(n.left), run(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in OPS:
+            return OPS[type(n.op)](run(n.operand))
+        raise ValueError
+    try:
+        return f'{run(ast.parse(text.strip(), mode="eval")):.10g}'
+    except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, RecursionError):
+        return None
+
+
+def find_files(query, limit=6, budget=20000):
+    """Names under the home folder, nearest first, hidden folders skipped, with a hard limit on work."""
+    home, found, queue, seen = Path.home(), [], [Path.home()], 0
+    while queue and len(found) < limit and seen < budget:
+        folder = queue.pop(0)
+        try:
+            entries = sorted(os.scandir(folder), key=lambda e: e.name)
+        except OSError:
+            continue
+        for e in entries:
+            seen += 1
+            if e.name.startswith('.'):
+                continue
+            if query in fold(e.name) and len(found) < limit:
+                found.append(Path(e.path))
+            if e.is_dir(follow_symlinks=False):
+                queue.append(Path(e.path))
+    return [(p, str(p.parent.relative_to(home)) if p.parent != home else '') for p in found]
+
+
+def label(text, *classes, **props):
+    w = Gtk.Label(label=text, **props)
+    for c in classes:
+        w.get_style_context().add_class(c)
+    return w
+
+
+class Menu(Gtk.Window):
+    def __init__(self, app):
+        super().__init__(application=app, title='Kooch', name='kooch-menu', decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True, type_hint=Gdk.WindowTypeHint.DIALOG)
+        self.set_keep_above(True)
+        self.stick()
+        self.query_id = 0
+        screen = self.get_screen()
+        visual = screen.get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, border_width=18)
+        outer = Gtk.EventBox()
+        outer.get_style_context().add_class('shell')
+        outer.add(shell)
+        self.add(outer)
+        self.entry = Gtk.Entry(placeholder_text=T['search'], primary_icon_name='system-search-symbolic')
+        self.entry.connect('changed', self.on_changed)
+        self.entry.connect('activate', self.on_enter)
+        shell.pack_start(self.entry, False, False, 0)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE)
+        self.stack.set_size_request(WIDTH, 356)
+        shell.pack_start(self.stack, True, True, 0)
+        self.pins_flow = self.page('pinned', T['pinned'], T['all'], 'all')
+        self.all_flow = self.page('all', T['all'], T['back'], 'pinned')
+        self.results = Gtk.ListBox(activate_on_single_click=True)
+        self.results.connect('row-activated', lambda _l, r: self.run(r.action))
+        self.results.set_header_func(self.row_header)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.add(self.results)
+        self.stack.add_named(scroll, 'results')
+
+        line = Gtk.Box()
+        line.get_style_context().add_class('line')
+        shell.pack_start(line, False, False, 0)
+        foot = Gtk.Box(spacing=4)
+        foot.pack_start(Gtk.Image(icon_name='avatar-default-symbolic', pixel_size=22), False, False, 6)
+        foot.pack_start(label(GLib.get_real_name() if GLib.get_real_name() != 'Unknown' else GLib.get_user_name(), 'heading'), False, False, 4)
+        # The power button opens the session dialog, so one wrong click never loses unsaved work.
+        for icon, tip, cmd in (('system-shutdown-symbolic', T['off'], ['xfce4-session-logout']), ('system-lock-screen-symbolic', T['lock'], ['xflock4']), ('emblem-system-symbolic', T['settings'], ['xfce4-settings-manager'])):
+            b = Gtk.Button(image=Gtk.Image(icon_name=icon, pixel_size=18), tooltip_text=tip)
+            b.get_accessible().set_name(tip)
+            b.get_style_context().add_class('foot')
+            b.connect('clicked', lambda _b, c=cmd: self.run(lambda: subprocess.Popen(c, start_new_session=True)))
+            foot.pack_end(b, False, False, 0)
+        shell.pack_start(foot, False, False, 0)
+        shell.show_all()
+        outer.show()
+
+        self.connect('key-press-event', self.on_key)
+        self.connect('focus-out-event', lambda *_: self.hide())
+        self.connect('delete-event', lambda *_: self.hide() or True)
+        self.load_apps()
+        Gio.AppInfoMonitor.get().connect('changed', lambda *_: GLib.timeout_add(800, self.load_apps))
+
+    def page(self, name, title, link, target):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        head = Gtk.Box()
+        head.pack_start(label(title, 'heading'), False, False, 6)
+        b = Gtk.Button(label=link)
+        b.get_style_context().add_class('link')
+        b.connect('clicked', lambda *_: self.stack.set_visible_child_name(target))
+        head.pack_end(b, False, False, 0)
+        box.pack_start(head, False, False, 0)
+        flow = Gtk.FlowBox(homogeneous=True, min_children_per_line=COLUMNS, max_children_per_line=COLUMNS, selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START, row_spacing=4, column_spacing=4)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.add(flow)
+        box.pack_start(scroll, True, True, 0)
+        self.stack.add_named(box, name)
+        return flow
+
+    # ---- applications ----
+    def load_apps(self):
+        self.apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()), key=lambda a: locale.strxfrm(a.get_display_name()))
+        self.by_id = {(a.get_id() or '').removesuffix('.desktop'): a for a in self.apps}
+        try:
+            self.pins = [p for p in json.loads(CONFIG.read_text())['pinned'] if isinstance(p, str)]
+        except (OSError, ValueError, KeyError, TypeError):
+            self.pins = DEFAULT_PINS
+        self.fill(self.pins_flow, [self.by_id[p] for p in self.pins if p in self.by_id])
+        self.fill(self.all_flow, self.apps)
+        return False
+
+    def fill(self, flow, apps):
+        for c in flow.get_children():
+            c.destroy()
+        for a in apps:
+            b = Gtk.Button(tooltip_text=a.get_description())
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            v.pack_start(Gtk.Image(gicon=a.get_icon() or Gio.ThemedIcon.new('application-x-executable'), pixel_size=52), False, False, 0)
+            v.pack_start(label(a.get_display_name(), ellipsize=Pango.EllipsizeMode.END, max_width_chars=13, justify=Gtk.Justification.CENTER), False, False, 0)
+            b.add(v)
+            b.connect('clicked', lambda _b, x=a: self.run(lambda: self.launch(x)))
+            b.connect('button-press-event', self.on_app_menu, a)
+            flow.add(b)
+        flow.show_all()
+        for c in flow.get_children():
+            c.set_can_focus(False)  # the button inside takes focus
+
+    def on_app_menu(self, button, event, app):
+        if event.button != 3:
+            return False
+        key = (app.get_id() or '').removesuffix('.desktop')
+        pinned = key in self.pins
+        m = Gtk.Menu()
+        item = Gtk.MenuItem(label=T['unpin'] if pinned else T['pin'])
+
+        def change(*_):
+            pins = [p for p in self.pins if p in self.by_id and p != key] + ([] if pinned else [key])
+            CONFIG.parent.mkdir(parents=True, exist_ok=True)
+            CONFIG.write_text(json.dumps({'pinned': pins}))
+            self.load_apps()
+        item.connect('activate', change)
+        m.append(item)
+        m.attach_to_widget(button)
+        m.show_all()
+        self.hold = True
+        m.connect('hide', lambda *_: setattr(self, 'hold', False))
+        m.popup_at_pointer(event)
+        return True
+
+    def launch(self, app):
+        app.launch([], self.get_display().get_app_launch_context())
+
+    # ---- search ----
+    def on_changed(self, entry):
+        text = entry.get_text().strip()
+        self.query_id += 1
+        if not text:
+            self.stack.set_visible_child_name('pinned')
+            return
+        q = fold(text)
+        for c in self.results.get_children():
+            c.destroy()
+        answer = calculate(text)
+        if answer is not None:
+            def copy():
+                clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+                clip.set_text(answer, -1)
+                clip.store()
+            self.add_row(Gio.ThemedIcon.new('accessories-calculator'), f'= {answer}', T['copy'], T['calc'], copy)
+        hits = []
+        for a in self.apps:
+            name = fold(a.get_display_name())
+            other = fold(' '.join(filter(None, [a.get_name(), a.get_id(), a.get_description(), a.get_string('GenericName') or '', *a.get_keywords()])))
+            rank = 0 if name.startswith(q) else 1 if q in name else 2 if any(w.startswith(q) for w in other.split()) else None
+            if rank is not None:
+                hits.append((rank, name, a))
+        for _, _, a in sorted(hits, key=lambda h: h[:2])[:5]:
+            self.add_row(a.get_icon(), a.get_display_name(), a.get_description() or '', T['apps'], lambda x=a: self.launch(x))
+        self.finish_rows()
+        self.stack.set_visible_child_name('results')
+        if len(q) >= 2:
+            GLib.timeout_add(180, self.start_file_search, self.query_id, q)
+
+    def start_file_search(self, qid, q):
+        if qid == self.query_id:
+            threading.Thread(target=lambda: GLib.idle_add(self.show_files, qid, find_files(q)), daemon=True).start()
+        return False
+
+    def show_files(self, qid, files):
+        if qid != self.query_id:
+            return False
+        for path, where in files:
+            kind = 'inode/directory' if path.is_dir() else Gio.content_type_guess(path.name, None)[0]
+            icon = Gio.content_type_get_icon(kind)
+            self.add_row(icon, path.name, where, T['files'], lambda p=path: Gio.AppInfo.launch_default_for_uri(p.as_uri(), None))
+        self.finish_rows()
+        return False
+
+    def add_row(self, icon, title, sub, group, action):
+        row = Gtk.ListBoxRow()
+        row.action, row.group = action, group
+        h = Gtk.Box(spacing=14)
+        h.pack_start(Gtk.Image(gicon=icon or Gio.ThemedIcon.new('application-x-executable'), pixel_size=40), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        v.pack_start(label(title, 'heading', xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE), False, False, 0)
+        if sub:
+            v.pack_start(label(sub, 'dim', xalign=0, ellipsize=Pango.EllipsizeMode.END), False, False, 0)
+        h.pack_start(v, True, True, 0)
+        row.add(h)
+        self.results.add(row)
+
+    def finish_rows(self):
+        rows = [r for r in self.results.get_children() if getattr(r, 'action', None)]
+        for r in self.results.get_children():
+            if r not in rows:
+                r.destroy()
+        if not rows:
+            empty = Gtk.ListBoxRow(selectable=False, activatable=False)
+            empty.group = None
+            empty.add(label(T['none'], 'dim', margin=40))
+            self.results.add(empty)
+        self.results.show_all()
+        self.results.invalidate_headers()
+        if rows and not self.results.get_selected_row():
+            self.results.select_row(rows[0])
+
+    @staticmethod
+    def row_header(row, before):
+        new = row.group and (before is None or before.group != row.group)
+        head = label(row.group, 'group', xalign=0) if new else None
+        if head:
+            head.show()
+        row.set_header(head)
+
+    # ---- behaviour ----
+    def on_enter(self, *_):
+        row = self.results.get_selected_row()
+        if self.entry.get_text().strip() and row and getattr(row, 'action', None):
+            self.run(row.action)
+
+    def on_key(self, _w, event):
+        if event.keyval == Gdk.KEY_Escape:
+            if self.entry.get_text():
+                self.entry.set_text('')
+            else:
+                self.hide()
+            return True
+        if event.keyval in (Gdk.KEY_Down, Gdk.KEY_Up) and self.stack.get_visible_child_name() == 'results':
+            rows = [r for r in self.results.get_children() if getattr(r, 'action', None)]
+            if rows:
+                cur = self.results.get_selected_row()
+                i = rows.index(cur) if cur in rows else -1
+                row = rows[max(0, min(len(rows) - 1, i + (1 if event.keyval == Gdk.KEY_Down else -1)))]
+                self.results.select_row(row)
+                y = row.get_allocation().y
+                self.results.get_adjustment().clamp_page(y - 40, y + row.get_allocated_height())
+            return True
+        # Typing anywhere goes to the search box.
+        if not self.entry.has_focus() and event.string and event.string.isprintable() and event.keyval != Gdk.KEY_space and not event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+            self.entry.grab_focus_without_selecting()
+            self.entry.set_position(-1)
+        return False
+
+    def run(self, action):
+        self.hide()
+        try:
+            action()
+        except (GLib.Error, OSError) as e:
+            print(f'kooch-menu: {e}', file=sys.stderr)
+
+    hold = False
+
+    hidden_at = 0
+
+    def hide(self):
+        if not self.hold and self.is_visible():
+            self.hidden_at = GLib.get_monotonic_time()
+            super().hide()
+
+    def open(self):
+        self.entry.set_text('')
+        self.stack.set_visible_child_name('pinned')
+        ctx = self.get_style_context()
+        (ctx.add_class if self.get_screen().is_composited() else ctx.remove_class)('round')
+        display = self.get_display()
+        _s, px, py = display.get_default_seat().get_pointer().get_position()
+        area = display.get_monitor_at_point(px, py).get_workarea()
+        self.realize()
+        w, h = self.get_preferred_size()[1].width, self.get_preferred_size()[1].height
+        self.move(area.x + (area.width - w) // 2, area.y + max(12, (area.height - h) * 2 // 5))
+        self.present_with_time(Gdk.CURRENT_TIME)
+        self.entry.grab_focus()
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id='ir.kooch.Menu', flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.menu = None
+
+    def do_command_line(self, line):
+        if not self.menu:
+            provider = Gtk.CssProvider()
+            provider.load_from_data(CSS)
+            Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+            self.menu = Menu(self)
+        if '--background' in line.get_arguments()[1:]:
+            return 0
+        if self.menu.is_visible():
+            self.menu.hide()
+        elif GLib.get_monotonic_time() - self.menu.hidden_at > 250_000:  # the click that just closed it must not reopen it
+            self.menu.open()
+        return 0
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

@@ -1,0 +1,72 @@
+#!/bin/bash
+# Runs as root on Debian 13 (see README.md). Results go to $OUT, scratch files to $WORK (about 10 GB, ext4).
+set -euo pipefail
+
+SRC=$(cd "$(dirname "$0")" && pwd)
+OUT=${OUT:-/mnt/f/kooch/out}
+WORK=${WORK:-/srv/kooch}
+VERSION=0.3
+export TMPDIR=$WORK/tmp
+mkdir -p "$OUT" "$WORK/lb" "$TMPDIR"
+
+# Downloaded packages in cache/ survive between builds; everything else starts clean.
+cd "$WORK/lb"
+# A failed build can leave /dev or /proc mounted inside chroot: unmount first, never delete across mounts.
+awk -v d="$WORK/lb/" 'index($2, d) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount
+rm -rf --one-file-system config auto local chroot binary .build
+
+lb config noauto \
+  --distribution trixie \
+  --archive-areas "main contrib non-free-firmware" \
+  --mirror-bootstrap http://deb.debian.org/debian/ \
+  --mirror-binary http://deb.debian.org/debian/ \
+  --architectures amd64 \
+  --linux-flavours amd64 \
+  --apt-recommends false \
+  --debian-installer none \
+  --firmware-chroot false \
+  --memtest none \
+  --binary-images iso-hybrid \
+  --bootloaders grub-pc,grub-efi \
+  --chroot-squashfs-compression-type zstd \
+  --iso-application "KoochOS" \
+  --iso-volume "KOOCH_${VERSION/./_}" \
+  --image-name kooch \
+  --bootappend-live "boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=fa_IR.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran"
+
+cp -r "$SRC"/config/. config/
+chmod +x config/hooks/normal/*.hook.chroot
+root=config/includes.chroot_after_packages
+
+# Look and layout, generated from iso/theme. Colours start from Debian's arc-theme package.
+T=$TMPDIR/theme
+rm -rf "$T"
+mkdir -p "$T/res" "$T/out"
+cd "$T"
+apt-get download arc-theme
+dpkg-deb -x arc-theme_*.deb arc
+cp arc/usr/share/doc/arc-theme/copyright arc/usr/share/themes/Arc-Dark/
+gres=$(readlink -f arc/usr/share/themes/Arc-Dark/gtk-3.0/gtk.gresource)
+for p in $(gresource list "$gres"); do
+  gresource extract "$gres" "$p" > "res/$(basename "$(dirname "$p")")__$(basename "$p")"
+done
+python3 -W ignore "$SRC/theme/build_theme.py" arc/usr/share/themes/Arc-Dark res out
+python3 "$SRC/theme/build_layout.py" out
+cd "$WORK/lb"
+mkdir -p $root/usr/share/backgrounds/kooch $root/usr/share/kooch/l10n
+cp -r "$T/out/usr" "$T/out/etc" $root/
+cp "$SRC/theme/dawn.jpg" $root/usr/share/backgrounds/kooch/
+cp "$SRC"/l10n/*.py $root/usr/share/kooch/l10n/
+cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
+chmod 755 $root/usr/bin/*
+find $root -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +
+find $root -type d -exec chmod 755 {} +
+
+lb build
+
+name=kooch-$VERSION-amd64
+cp kooch-amd64.hybrid.iso "$OUT/$name.iso"
+cp chroot.packages.live "$OUT/packages.txt"
+(cd "$OUT" && sha256sum "$name.iso" > "$name.iso.sha256")
+du -sh --apparent-size chroot | cut -f1 > "$OUT/installed-size.txt"
+ls -lh "$OUT"

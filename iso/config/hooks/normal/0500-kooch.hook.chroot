@@ -1,0 +1,93 @@
+#!/bin/bash
+# Final touches inside the system image.
+set -euo pipefail
+
+# Languages
+printf 'fa_IR UTF-8\nen_US.UTF-8 UTF-8\n' > /etc/locale.gen
+locale-gen
+printf 'LANG=fa_IR.UTF-8\n' > /etc/default/locale
+python3 /usr/share/kooch/l10n/apply.py
+rm -rf /usr/share/kooch/l10n
+
+# Identity: our own name, while still saying that this is Debian underneath.
+# live-build writes a regular /etc/os-release of its own, so both places are set.
+dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+cat > /usr/lib/os-release <<'EOF'
+PRETTY_NAME="KoochOS 0.3 (test)"
+NAME="KoochOS"
+VERSION_ID="0.3"
+VERSION="0.3 (test)"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+ID=kooch
+ID_LIKE=debian
+EOF
+cp --remove-destination /usr/lib/os-release /etc/os-release
+printf 'KoochOS 0.3 \\n \\l\n\n' > /etc/issue
+
+# Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
+wall=/usr/share/backgrounds/kooch/dawn.jpg
+test -s $wall
+for f in /usr/share/backgrounds/xfce/*; do ln -sf $wall "$f"; done
+mkdir -p /usr/share/images/desktop-base
+ln -sf $wall /usr/share/images/desktop-base/default
+
+# Our look must be complete, or the build stops here.
+for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/themes/Kooch-Dawn/xfwm4/themerc /usr/share/icons/Kooch/index.theme \
+  /usr/share/kooch/layout/{rtl,ltr}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml; do
+  test -s "$f"
+done
+gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
+chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu
+
+# Installer under our own name
+b=/etc/calamares/branding
+cp -r $b/debian $b/kooch
+sed -i \
+  -e 's/^componentName:.*/componentName:   kooch/' \
+  -e 's/^\( *\)productName:.*/\1productName:         KoochOS/' \
+  -e 's/^\( *\)shortProductName:.*/\1shortProductName:    KoochOS/' \
+  -e 's/^\( *\)version:.*/\1version:             0.3/' \
+  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.3/' \
+  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.3/' \
+  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.3/' \
+  -e 's/^\( *\)bootloaderEntryName:.*/\1bootloaderEntryName: KoochOS/' \
+  -e '/supportUrl\|knownIssuesUrl\|releaseNotesUrl\|donateUrl\|productUrl\|productWelcome/d' \
+  -e 's/"debian-logo.png"/"kooch.svg"/' \
+  -e 's/SidebarBackground:.*/SidebarBackground:    "#151b34"/' \
+  -e 's/SidebarBackgroundCurrent:.*/SidebarBackgroundCurrent: "#3a3658"/' \
+  -e 's/SidebarTextCurrent:.*/SidebarTextCurrent:   "#ffc49a"/' $b/kooch/branding.desc
+cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch/kooch.svg
+sed -i 's/^branding:.*/branding: kooch/' /etc/calamares/settings.conf
+grep -q '^branding: kooch' /etc/calamares/settings.conf
+
+# Tray helpers that cost memory all day stay available from the menu instead.
+for a in blueman print-applet; do
+  f=/etc/xdg/autostart/$a.desktop
+  if [ -f $f ]; then
+    sed -i '/^Hidden=/d' $f
+    sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f
+  fi
+done
+
+# Firewall on from the first boot: nothing comes in unless asked for, everything may go out.
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+systemctl enable ufw.service
+# Security updates install themselves; firmware is checked only when the user asks.
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+systemctl disable fwupd-refresh.timer || true
+# Started by hand or by the settings panel, never at log-in
+for a in redshift-gtk onboard-autostart orca-autostart; do
+  f=/etc/xdg/autostart/$a.desktop
+  if [ -f $f ] && ! grep -q '^Hidden=true' $f; then sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f; fi
+done
+python3 -c "import gi; gi.require_version('Gtk', '3.0')"
+python3 -m py_compile /usr/bin/kooch-menu && rm -rf /usr/bin/__pycache__
+
+# Printing starts when something prints, not at every boot.
+systemctl disable cups.service cups.path || true
+systemctl enable cups.socket
+# Waiting for the network slows every boot for no benefit on a desktop.
+systemctl disable NetworkManager-wait-online.service || true
+
+apt-get clean

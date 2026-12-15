@@ -1,0 +1,37 @@
+#!/bin/bash
+# Date and time for the top bar: Solar Hijri in Persian, Gregorian otherwise. Pure bash, so it costs almost nothing.
+# Usage: kooch-clock [YYYY MM DD HH MM]   (arguments are for tests)
+export TZ
+lang=${LC_TIME:-${LC_ALL:-$LANG}}
+if [ $# -eq 5 ]; then y=$1 m=$2 d=$3 hh=$4 mm=$5; else printf -v now '%(%Y %m %d %H %M)T' -1; read -r y m d hh mm <<< "$now"; fi
+y=$((10#$y)) m=$((10#$m)) d=$((10#$d))
+
+# Days since a fixed origin; also gives the weekday (0 = Saturday).
+a=$(((14 - m) / 12)); yy=$((y + 4800 - a)); mo=$((m + 12 * a - 3))
+jdn=$((d + (153 * mo + 2) / 5 + 365 * yy + yy / 4 - yy / 100 + yy / 400 - 32045))
+wd=$(((jdn + 2) % 7))
+
+case $lang in
+fa*)
+  # 33-year cycle arithmetic, correct for 1343-1472 (1964-2093).
+  gd=(0 31 59 90 120 151 181 212 243 273 304 334)
+  gy2=$((m > 2 ? y + 1 : y))
+  days=$((355666 + 365 * y + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400 + d + gd[m - 1]))
+  jy=$((-1595 + 33 * (days / 12053))); days=$((days % 12053))
+  jy=$((jy + 4 * (days / 1461))); days=$((days % 1461))
+  if ((days > 365)); then jy=$((jy + (days - 1) / 365)); days=$(((days - 1) % 365)); fi
+  if ((days < 186)); then jm=$((1 + days / 31)) jd=$((1 + days % 31)); else jm=$((7 + (days - 186) / 30)) jd=$((1 + (days - 186) % 30)); fi
+  months=(فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند)
+  week=(شنبه یکشنبه دوشنبه سه‌شنبه چهارشنبه پنجشنبه جمعه)
+  fa() { local s=$1 o= i; local n=(۰ ۱ ۲ ۳ ۴ ۵ ۶ ۷ ۸ ۹); for ((i = 0; i < ${#s}; i++)); do c=${s:i:1}; [[ $c == [0-9] ]] && o+=${n[c]} || o+=$c; done; printf %s "$o"; }
+  text="${week[wd]} $(fa "$jd") ${months[jm - 1]}    $(fa "$hh:$mm")"
+  tip="$(fa "$jd") ${months[jm - 1]} $(fa "$jy")"$'\n'"$(printf '%04d-%02d-%02d' "$y" "$m" "$d")"
+  ;;
+*)
+  months=(January February March April May June July August September October November December)
+  week=(Saturday Sunday Monday Tuesday Wednesday Thursday Friday)
+  text="${week[wd]}, $d ${months[m - 1]}    $hh:$mm"
+  tip="$d ${months[m - 1]} $y"
+  ;;
+esac
+printf '<txt>%s</txt><tool>%s</tool>\n' "$text" "$tip"

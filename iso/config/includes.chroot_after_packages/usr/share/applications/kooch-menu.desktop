@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Start
+Name[fa]=شروع
+Comment=Open the start menu
+Comment[fa]=باز کردن منوی شروع
+Exec=kooch-menu
+Icon=kooch-menu
+NoDisplay=true

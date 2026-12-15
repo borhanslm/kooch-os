@@ -1,0 +1,52 @@
+
+/* ---- KoochOS additions ---- */
+button, entry, spinbutton, combobox button { border-radius: 8px; }
+menu, .menu, .context-menu { padding: 6px; }
+menuitem { padding: 6px 10px; border-radius: 6px; }
+menuitem:hover { background-color: #3a3658; color: #ffffff; }
+tooltip { border-radius: 8px; }
+iconview:selected, iconview:selected:focus, .view:selected, .view:selected:focus { border-radius: 8px; }
+
+/* Thunar: quiet selection like the design, never peach on peach folders */
+.thunar .view:selected, .thunar iconview:selected, .thunar .standard-view .view:selected { background-color: #3a3658; color: #ffffff; }
+.thunar .sidebar, .thunar .sidebar .view { background-color: #151b34; color: #f2f3fb; }
+.thunar .sidebar .view:selected { background-color: #3a3658; color: #ffc49a; }
+
+/* Desktop labels sit straight on the wallpaper */
+XfdesktopIconView.view { background: transparent; color: #ffffff; text-shadow: 0 1px 3px #0a0e20; }
+XfdesktopIconView.view:selected, XfdesktopIconView.view:active { background-color: #3a3658; color: #ffffff; border-radius: 8px; }
+
+/* Panels */
+.xfce4-panel.background { background-color: #151b34; color: #f2f3fb; border: 0; }
+.xfce4-panel button { background: none; border: 0; box-shadow: none; border-radius: 10px; color: #f2f3fb; }
+.xfce4-panel button:hover { background-color: #2a3258; }
+.xfce4-panel button:checked, .xfce4-panel button:active { background-color: #3a3658; }
+
+/* Log-in screen */
+#login_window { background-color: #1c2340; border: 1px solid #3a4370; border-radius: 14px; padding: 10px; }
+#login_window entry { min-height: 38px; }
+#login_button { background-image: none; background-color: #ffc49a; color: #231d38; font-weight: bold; min-height: 38px; }
+#login_button label { color: #231d38; }
+#panel_window { background-color: #151b34; color: #f2f3fb; }
+#login_button:disabled, #login_button:disabled label { background-color: #3a4370; color: #d5d9ee; }
+
+/* Modern windows: title and tools in one bar, rounded, no boxes inside boxes */
+decoration { border-radius: 14px; box-shadow: 0 10px 30px 4px rgba(6, 9, 26, .5), 0 0 0 1px #3a4370; margin: 14px; }
+decoration:backdrop { box-shadow: 0 6px 18px 2px rgba(6, 9, 26, .35), 0 0 0 1px #2a3258; }
+.maximized decoration, .tiled decoration, .fullscreen decoration { border-radius: 0; box-shadow: none; margin: 0; }
+headerbar, .titlebar { background: #151b34; border: 0; box-shadow: none; min-height: 50px; padding: 0 10px; border-radius: 14px 14px 0 0; color: #f2f3fb; }
+.maximized headerbar, .maximized .titlebar { border-radius: 0; }
+headerbar button, headerbar entry { border-radius: 10px; border: 0; box-shadow: none; }
+headerbar button { background: none; }
+headerbar button:hover { background-color: #2a3258; }
+headerbar button:checked { background-color: #3a3658; color: #ffc49a; }
+frame > border, scrolledwindow > border, .frame { border-color: transparent; }
+notebook, notebook > stack { background: #1c2340; }
+paned > separator { background: #1c2340; min-width: 1px; min-height: 1px; }
+scrollbar, scrollbar trough { background: transparent; border: 0; }
+scrollbar slider { background-color: #46507f; border-radius: 8px; min-width: 6px; min-height: 6px; }
+.thunar .standard-view, .thunar .view { background-color: #1c2340; }
+.thunar .sidebar row:selected, .thunar .sidebar treeview.view:selected, .thunar .shortcuts-pane .view:selected, .thunar treeview.view:selected { background-color: #3a3658; color: #ffc49a; border-radius: 9px; }
+.thunar statusbar, .thunar .statusbar { background: #1c2340; color: #aeb5d6; border: 0; }
+.thunar .path-bar button { background: none; border: 0; }
+menu, .menu, .context-menu, popover.background { background-color: #222a4c; border: 1px solid #3a4370; border-radius: 12px; }
