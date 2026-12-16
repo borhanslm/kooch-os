@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="org.kooch.restore">
+    <description>Change restore points</description>
+    <description xml:lang="fa">تغییر روزهای نگه‌داشته‌شده</description>
+    <message>Your password is needed to change the system</message>
+    <message xml:lang="fa">برای تغییر سیستم، رمز خودتان را بنویسید</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/kooch-restore</annotate>
+  </action>
+</policyconfig>

@@ -14,17 +14,17 @@ rm -rf /usr/share/kooch/l10n
 # live-build writes a regular /etc/os-release of its own, so both places are set.
 dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="KoochOS 0.6 (test)"
+PRETTY_NAME="KoochOS 0.7 (test)"
 NAME="KoochOS"
-VERSION_ID="0.6"
-VERSION="0.6 (test)"
+VERSION_ID="0.7"
+VERSION="0.7 (test)"
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie
 ID=kooch
 ID_LIKE=debian
 EOF
 cp --remove-destination /usr/lib/os-release /etc/os-release
-printf 'KoochOS 0.6 \\n \\l\n\n' > /etc/issue
+printf 'KoochOS 0.7 \\n \\l\n\n' > /etc/issue
 
 # Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
 wall=/usr/share/backgrounds/kooch/dawn.jpg
@@ -46,7 +46,7 @@ chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-install-icon /usr/bin/kooch-instal
 
 # The Kooch installer: our own pages (etc/calamares) on the Calamares engine
 b=/etc/calamares/branding/kooch
-sed -i 's/@VERSION@/0.6/' $b/branding.desc
+sed -i 's/@VERSION@/0.7/' $b/branding.desc
 cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch.svg
 for f in $b/{welcomeq,localeq,usersq,summaryq,finishedq,show,calamares-sidebar,calamares-navigation}.qml /usr/share/calamares/lang/calamares_{fa,en}.qm; do test -s $f; done
 grep -q '^branding: kooch' /etc/calamares/settings.conf
@@ -68,6 +68,9 @@ done
 # Firewall on from the first boot: nothing comes in unless asked for, everything may go out.
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 systemctl enable ufw.service
+systemctl enable kooch-restore.timer
+python3 -m py_compile /usr/share/kooch/apps/*/*.py /usr/share/kooch/apps/kit/__init__.py /usr/sbin/kooch-restore
+rm -rf /usr/sbin/__pycache__
 # Security updates install themselves; firmware is checked only when the user asks.
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 systemctl disable fwupd-refresh.timer || true

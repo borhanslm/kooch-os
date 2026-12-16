@@ -1,0 +1,219 @@
+#!/usr/bin/python3
+"""Restore points: pictures of the whole system, taken in a second, kept on the same disk.
+
+  kooch-restore make REASON     take one (daily, update, manual, before-restore)
+  kooch-restore list            JSON, newest first
+  kooch-restore back ID         make that one the system again; takes effect after a restart
+  kooch-restore delete ID
+  kooch-restore status          JSON: {"possible": bool, "inside": ID or null}
+  kooch-restore menu            boot menu entries (called by update-grub)
+
+The system lives in the Btrfs subvolume "@", a point is a writable copy of it in "@snapshots".
+Personal files are in "@home": they are not part of a point, so going back never touches them.
+"""
+import ctypes
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+
+STORE = Path('/.snapshots')
+NOTE = 'etc/kooch-restore-point.json'
+KEEP = {'daily': 7, 'update': 5, 'before-restore': 3, 'manual': 10}
+ID = re.compile(r'^\d{8}-\d{6}$')
+
+
+def run(*cmd, **kw):
+    return subprocess.run(cmd, check=True, capture_output=True, text=True, **kw).stdout
+
+
+def mounted(where='/'):
+    kind, options, source = run('findmnt', '-nro', 'FSTYPE,OPTIONS,SOURCE', where).split(None, 2)
+    sub = next((o[7:] for o in options.split(',') if o.startswith('subvol=')), '')
+    return kind, sub.lstrip('/'), re.sub(r'\[.*', '', source.strip())
+
+
+def status():
+    kind, sub, _ = mounted()
+    possible = kind == 'btrfs' and STORE.is_dir() and mounted_here(STORE)
+    inside = sub.split('/')[1] if sub.startswith('@snapshots/') else None
+    return {'possible': possible, 'inside': inside}
+
+
+def mounted_here(path):
+    return subprocess.run(['findmnt', '-n', str(path)], capture_output=True).returncode == 0
+
+
+def need():
+    if not status()['possible']:
+        sys.exit('This computer was installed without restore points.')
+
+
+def point_root(root, subvol):
+    """Writes into a copied system which subvolume it must start from."""
+    fstab = root / 'etc/fstab'
+    text = fstab.read_text()
+    new = re.sub(r'^(\S+\s+/\s+btrfs\s+\S*?subvol=)[^,\s]+', lambda m: m[1] + '/' + subvol, text, flags=re.M)
+    if new != text:
+        fstab.write_text(new)
+
+
+def new_name(store):
+    """The time, moved on by a second when two points are made at once."""
+    t = datetime.now()
+    while (store / t.strftime('%Y%m%d-%H%M%S')).exists():
+        t += timedelta(seconds=1)
+    return t.strftime('%Y%m%d-%H%M%S')
+
+
+def make(reason):
+    need()
+    name = new_name(STORE)
+    target = STORE / name
+    note = Path('/') / NOTE
+    release = dict(line.split('=', 1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line)
+    note.write_text(json.dumps({'time': int(time.time()), 'reason': reason, 'version': release.get('PRETTY_NAME', '').strip('"')}))
+    try:
+        run('btrfs', 'subvolume', 'snapshot', '/', str(target))
+    finally:
+        note.unlink()
+    point_root(target, f'@snapshots/{name}')
+    prune()
+    grub()
+    print(name)
+
+
+def points():
+    out = []
+    for d in sorted(STORE.iterdir(), reverse=True) if STORE.is_dir() else []:
+        if ID.match(d.name) and (d / NOTE).exists():
+            out.append({'id': d.name, **json.loads((d / NOTE).read_text())})
+    return out
+
+
+def prune():
+    inside = status()['inside']
+    for reason, keep in KEEP.items():
+        for p in [p for p in points() if p['reason'] == reason][keep:]:
+            if p['id'] != inside:
+                run('btrfs', 'subvolume', 'delete', '--recursive', str(STORE / p['id']))
+
+
+def delete(name):
+    need()
+    if not ID.match(name) or not (STORE / name).is_dir() or status()['inside'] == name:
+        sys.exit('No such restore point, or the computer is running from it.')
+    run('btrfs', 'subvolume', 'delete', '--recursive', str(STORE / name))
+    grub()
+
+
+@contextmanager
+def top():
+    """The disk itself, above all subvolumes."""
+    with tempfile.TemporaryDirectory(prefix='kooch-', dir='/run') as d:
+        run('mount', '-t', 'btrfs', '-o', 'subvolid=5', mounted()[2], d)
+        try:
+            yield Path(d)
+        finally:
+            run('umount', d)
+
+
+def exchange(a, b):
+    """renameat2 with RENAME_EXCHANGE: both names change owner at the same moment."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.renameat2(-100, os.fsencode(a), -100, os.fsencode(b), 2) != 0:
+        e = ctypes.get_errno()
+        raise OSError(e, os.strerror(e), str(b))
+
+
+def back(name):
+    need()
+    if not ID.match(name) or not (STORE / name).is_dir():
+        sys.exit('No such restore point.')
+    with top() as disk:
+        old = new_name(disk / '@snapshots')
+        fresh = disk / '@new'
+        if fresh.exists():  # left over from a power cut
+            run('btrfs', 'subvolume', 'delete', '--recursive', str(fresh))
+        run('btrfs', 'subvolume', 'snapshot', str(disk / '@snapshots' / name), str(fresh))
+        point_root(fresh, '@')
+        (fresh / NOTE).unlink(missing_ok=True)
+        # The present system is not thrown away: it becomes a restore point too, so this can be undone.
+        # The two systems trade places in one step, so a power cut finds either the old one or the new one, never none.
+        kept = disk / '@snapshots' / old
+        exchange(fresh, disk / '@')
+        os.rename(fresh, kept)
+        (kept / NOTE).write_text(json.dumps({'time': int(time.time()), 'reason': 'before-restore', 'version': ''}))
+        point_root(kept, f'@snapshots/{old}')
+        os.sync()
+        # The menu belongs to the system that starts next.
+        write_menu(disk / '@/boot/grub/kooch-restore.cfg')
+    print(old)
+
+
+def menu_text():
+    """One line per point. /boot is inside the system, so every point starts with its own kernel."""
+    kind, _, source = mounted()
+    if kind != 'btrfs' or not STORE.is_dir():
+        return ''
+    uuid = run('blkid', '-o', 'value', '-s', 'UUID', source).strip()
+    crypt = source.startswith('/dev/mapper/')
+    words = {'daily': 'every day', 'update': 'before an update', 'manual': 'made by you', 'before-restore': 'before going back'}
+    out = []
+    for p in points()[:12]:
+        boot = STORE / p['id'] / 'boot'
+        kernels = sorted(boot.glob('vmlinuz-*'), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', f.name)])
+        if not kernels:
+            continue
+        version = kernels[-1].name[len('vmlinuz-'):]
+        at = datetime.fromtimestamp(p['time']).strftime('%Y-%m-%d  %H:%M')
+        sub = f'@snapshots/{p["id"]}'
+        unlock = f'\tcryptomount -u {uuid.replace("-", "")}\n' if crypt else ''
+        out.append(f"\tmenuentry '{at}   ({words.get(p['reason'], p['reason'])})' {{\n{unlock}\tinsmod btrfs\n\tsearch --no-floppy --fs-uuid --set=root {uuid}\n"
+                   f"\tlinux /{sub}/boot/vmlinuz-{version} root=UUID={uuid} ro rootflags=subvol={sub} quiet\n\tinitrd /{sub}/boot/initrd.img-{version}\n\t}}\n")
+    return "submenu 'Go back to an earlier day' {\n" + ''.join(out) + '}\n' if out else ''
+
+
+def write_menu(path):
+    if path.parent.is_dir():
+        tmp = path.with_suffix('.tmp')
+        tmp.write_text(menu_text())
+        os.replace(tmp, path)
+
+
+def grub():
+    write_menu(Path('/boot/grub/kooch-restore.cfg'))
+
+
+def main():
+    action, *args = sys.argv[1:] or ['help']
+    if action == 'status':
+        print(json.dumps(status()))
+    elif action == 'list':
+        print(json.dumps(points()))
+    elif action == 'help':
+        print(__doc__)
+    elif os.geteuid() != 0:
+        sys.exit('Administrator rights are needed.')
+    elif action == 'make':
+        make(args[0] if args and args[0] in KEEP else 'manual')
+    elif action == 'back' and args:
+        back(args[0])
+    elif action == 'delete' and args:
+        delete(args[0])
+    elif action == 'menu':
+        grub()
+    else:
+        sys.exit(__doc__)
+
+
+try:
+    main()
+except subprocess.CalledProcessError as e:
+    sys.exit(f'{" ".join(e.cmd)}: {e.stderr.strip()}')

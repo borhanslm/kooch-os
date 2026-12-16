@@ -5,7 +5,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-/mnt/f/kooch/out}
 WORK=${WORK:-/srv/kooch}
-VERSION=0.6
+VERSION=0.7
 export TMPDIR=$WORK/tmp
 mkdir -p "$OUT" "$WORK/lb" "$TMPDIR"
 
@@ -88,8 +88,8 @@ fi
 mkdir -p $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition
 cp "$module" $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition/libcalamares_viewmodule_partition.so
 
-chmod 755 $root/usr/bin/*
-find $root -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +
+find $root -type f -exec chmod 644 {} +
+chmod 755 $root/usr/bin/* $root/usr/sbin/* $root/etc/grub.d/*
 find $root -type d -exec chmod 755 {} +
 
 lb build

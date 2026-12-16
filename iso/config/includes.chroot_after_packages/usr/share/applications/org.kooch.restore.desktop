@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Go Back
+Name[fa]=دکمه‌ی برگشت
+Comment=Return the system to an earlier day
+Comment[fa]=برگرداندن سیستم به یک روز قبل
+Exec=/usr/bin/python3 /usr/share/kooch/apps/restore/main.py
+Icon=edit-undo
+Categories=System;
+Keywords=restore;undo;rollback;backup;برگشت;بازیابی;خراب;

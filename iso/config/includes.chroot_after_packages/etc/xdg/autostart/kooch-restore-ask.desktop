@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Started from an earlier day
+Name[fa]=اجرا از یک روز قبل
+Exec=/usr/bin/python3 /usr/share/kooch/apps/restore/main.py --ask
+NoDisplay=true

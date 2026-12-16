@@ -225,8 +225,11 @@ for f in glob.glob(str(ROOT / 'usr/share/plasma/plasmoids/*/metadata.json')):
         Path(f).write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
-def desktop_name(path, fa):
+def desktop_name(path, fa, en=None):
     text = path.read_text(encoding='utf-8')
+    if en:
+        text = re.sub(r'^Name=.*$', f'Name={en}', text, count=1, flags=re.M)
+        text = re.sub(r'^Name\[en[^\]]*\]=.*\n', '', text, flags=re.M)
     text = re.sub(r'^Name\[fa[^\]]*\]=.*\n', '', text, flags=re.M)
     path.write_text(re.sub(r'^Name=.*$', lambda m: f'{m[0]}\nName[fa]={fa}', text, count=1, flags=re.M), encoding='utf-8')
 
@@ -244,5 +247,32 @@ APPS = {
     'org.kde.kolourpaint': 'نقاشی', 'org.kde.krdc': 'اتصال به کامپیوتر دیگر', 'org.kde.krfb': 'اشتراک صفحه', 'org.kde.isoimagewriter': 'ساخت فلش نصب', 'org.kde.kwalletmanager': 'کیف رمزها', 'org.kde.kmenuedit': 'ویرایش منو', 'firefox-esr': 'فایرفاکس',
     'libreoffice-writer': 'نوشتن (Writer)', 'libreoffice-calc': 'جدول (Calc)', 'libreoffice-impress': 'ارائه (Impress)', 'libreoffice-draw': 'رسم (Draw)', 'libreoffice-math': 'فرمول (Math)', 'timeshift-gtk': 'نقطه‌ی بازگشت', 'gdebi': 'نصب فایل deb', 'calamares-install-debian': 'نصب کوچ',
 }
-missing = [a for a, fa in APPS.items() if not (ROOT / f'usr/share/applications/{a}.desktop').exists() or desktop_name(ROOT / f'usr/share/applications/{a}.desktop', fa)]
+# What the program is, not what it is called inside KDE.
+ENGLISH = {
+    'org.kde.dolphin': 'Files', 'org.kde.konsole': 'Terminal', 'org.kde.kate': 'Notes', 'org.kde.gwenview': 'Photos', 'org.kde.okular': 'PDF Reader', 'org.kde.ark': 'Archives', 'org.kde.kcalc': 'Calculator',
+    'org.kde.spectacle': 'Screenshot', 'org.kde.haruna': 'Video Player', 'org.kde.elisa': 'Music', 'org.kde.kamoso': 'Camera', 'org.kde.skanpage': 'Scanner', 'org.kde.filelight': 'Disk Usage', 'org.kde.partitionmanager': 'Partitions',
+    'systemsettings': 'Settings', 'org.kde.kinfocenter': 'About This System', 'org.kde.plasma-systemmonitor': 'Task Manager', 'org.kde.kdeconnect.app': 'Phone', 'org.kde.kclock': 'Clock', 'org.kde.kolourpaint': 'Paint',
+    'org.kde.krdc': 'Remote Desktop', 'org.kde.krfb': 'Share Screen', 'firefox-esr': 'Firefox',
+}
+missing = [a for a, fa in APPS.items() if not (ROOT / f'usr/share/applications/{a}.desktop').exists() or desktop_name(ROOT / f'usr/share/applications/{a}.desktop', fa, ENGLISH.get(a))]
+# The Kooch store takes the place of Discover; Discover still works when something calls it.
+d = ROOT / 'usr/share/applications/org.kde.discover.desktop'
+if d.exists() and 'NoDisplay' not in d.read_text(encoding='utf-8'):
+    d.write_text(d.read_text(encoding='utf-8').replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1), encoding='utf-8')
+
+# The lock screen shows the date of the desktop calendar.
+c = ROOT / 'usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze/components'
+if c.is_dir():
+    text = (c / 'Clock.qml').read_text(encoding='utf-8')
+    old = 'Qt.formatDate(timeSource.data["Local"]["DateTime"], Qt.locale(), Locale.LongFormat)'
+    assert old in text, 'the lock screen clock has changed'
+    text = text.replace(old, 'root.day(timeSource.data["Local"]["DateTime"])')
+    text = text.replace('    id: root\n', '    id: root\n    function day(d) { if (Qt.locale().name.indexOf("fa") !== 0) return Qt.formatDate(d, Qt.locale(), Locale.LongFormat); const j = J.fromDate(d); '
+                        'return J.week[J.weekday(d)] + " " + J.fa(j.d) + " " + J.months[j.m - 1] + " " + J.fa(j.y) }\n', 1)
+    text = text.replace('import QtQuick 2.15\n', 'import QtQuick 2.15\nimport "jalali.js" as J\n', 1)
+    (c / 'Clock.qml').write_text(text, encoding='utf-8')
+    (c / 'jalali.js').write_bytes((ROOT / 'usr/share/plasma/plasmoids/org.kooch.clock/contents/code/jalali.js').read_bytes())
+    # A copy of the old file is built into the library; without this line the one on the disk is used.
+    m = c / 'qmldir'
+    m.write_text(re.sub(r'^prefer .*\n', '', m.read_text(), flags=re.M))
 print('programs not installed:', ', '.join(missing) or 'none')

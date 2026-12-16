@@ -1,0 +1,2 @@
+// One restore point before packages change, at most once in ten minutes.
+DPkg::Pre-Invoke { "if [ -x /usr/sbin/kooch-restore ] && [ ! -d /run/live ] && [ -z \"$(find /run/kooch-restore.stamp -mmin -10 2>/dev/null)\" ]; then touch /run/kooch-restore.stamp; /usr/sbin/kooch-restore make update >/dev/null 2>&1 || true; fi"; };

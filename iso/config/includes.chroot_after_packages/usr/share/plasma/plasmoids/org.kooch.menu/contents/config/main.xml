@@ -3,6 +3,6 @@
   <kcfgfile name=""/>
   <group name="General">
     <entry name="pinsReady" type="Bool"><default>false</default></entry>
-    <entry name="pins" type="StringList"><default>firefox-esr.desktop,org.kde.dolphin.desktop,libreoffice-writer.desktop,libreoffice-calc.desktop,org.kde.gwenview.desktop,org.kde.elisa.desktop,org.kde.haruna.desktop,org.kde.kate.desktop,org.kde.kcalc.desktop,org.kde.kdeconnect.app.desktop,org.kde.konsole.desktop,org.kde.discover.desktop,systemsettings.desktop,calamares-install-debian.desktop</default></entry>
+    <entry name="pins" type="StringList"><default>org.kooch.store.desktop,firefox-esr.desktop,org.kde.dolphin.desktop,libreoffice-writer.desktop,libreoffice-calc.desktop,org.kde.gwenview.desktop,org.kde.elisa.desktop,org.kde.haruna.desktop,org.kde.kate.desktop,org.kde.kcalc.desktop,org.kde.kdeconnect.app.desktop,org.kde.konsole.desktop,systemsettings.desktop,org.kooch.guide.desktop,org.kooch.restore.desktop,calamares-install-debian.desktop</default></entry>
   </group>
 </kcfg>

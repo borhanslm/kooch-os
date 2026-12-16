@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep today's system as a restore point
+ConditionPathIsMountPoint=/.snapshots
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/sbin/kooch-restore make daily

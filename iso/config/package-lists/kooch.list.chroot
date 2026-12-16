@@ -109,7 +109,6 @@ fonts-crosextra-caladea
 gdebi
 libreoffice-math
 smbclient
-timeshift
 power-profiles-daemon
 usb-modeswitch
 fwupd
@@ -212,3 +211,13 @@ ffmpegthumbs
 kdegraphics-thumbnailers
 libreoffice-kf6
 maliit-keyboard
+btrfs-progs
+
+# The Kooch programs: store, restore points, shortcuts, guide
+python3-pyqt6
+python3-pyqt6.qtquick
+gir1.2-appstream-1.0
+gir1.2-flatpak-1.0
+gir1.2-packagekitglib-1.0
+gir1.2-atspi-2.0
+qml6-module-org-kde-layershell

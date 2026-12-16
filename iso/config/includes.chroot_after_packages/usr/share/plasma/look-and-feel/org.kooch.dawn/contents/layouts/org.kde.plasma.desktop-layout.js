@@ -20,7 +20,7 @@ menu.writeConfig("global", "Alt+F1");
 
 var tasks = bar.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox-esr.desktop", "applications:libreoffice-writer.desktop", "applications:org.kde.gwenview.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]);
+tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox-esr.desktop", "applications:libreoffice-writer.desktop", "applications:org.kde.gwenview.desktop", "applications:org.kooch.store.desktop", "applications:systemsettings.desktop"]);
 
 bar.addWidget("org.kde.plasma.panelspacer");
 bar.addWidget("org.kde.plasma.systemtray");
