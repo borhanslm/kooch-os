@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.kooch.dawn",
+    "Name": "Kooch Dawn",
+    "Name[fa]": "سپیده‌دم کوچ",
+    "Description": "KoochOS look",
+    "License": "GPLv3+",
+    "Version": "1.0",
+    "Category": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

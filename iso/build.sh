@@ -5,7 +5,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-/mnt/f/kooch/out}
 WORK=${WORK:-/srv/kooch}
-VERSION=0.5
+VERSION=0.6
 export TMPDIR=$WORK/tmp
 mkdir -p "$OUT" "$WORK/lb" "$TMPDIR"
 
@@ -54,12 +54,11 @@ for p in $(gresource list "$gres"); do
   gresource extract "$gres" "$p" > "res/$(basename "$(dirname "$p")")__$(basename "$p")"
 done
 python3 -W ignore "$SRC/theme/build_theme.py" arc/usr/share/themes/Arc-Dark res out
-python3 "$SRC/theme/build_layout.py" out
 cd "$WORK/lb"
 mkdir -p $root/usr/share/backgrounds/kooch $root/usr/share/kooch/l10n
-cp -r "$T/out/usr" "$T/out/etc" $root/
+cp -r "$T/out/usr" $root/
 cp "$SRC/theme/dawn.jpg" $root/usr/share/backgrounds/kooch/
-cp "$SRC"/l10n/*.py $root/usr/share/kooch/l10n/
+cp "$SRC"/l10n/*.py "$SRC"/l10n/*.txt $root/usr/share/kooch/l10n/
 cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
 # Boot menu of the installed computer: the same picture and colours as the USB stick.
 mkdir -p $root/usr/share/grub/themes/kooch
@@ -75,6 +74,19 @@ mkdir -p "$I/ts" $root/usr/share/calamares/lang
 python3 "$SRC/installer/words.py" "$I/src/lang" "$I/ts"
 LC_ALL=C.UTF-8 /usr/lib/qt6/bin/lrelease -silent "$I"/ts/calamares_fa.ts "$I"/ts/calamares_en.ts
 cp "$I"/ts/*.qm $root/usr/share/calamares/lang/
+
+# The disk picture in the installer is painted by the engine, so that one module is built with our patch.
+# Rebuilt only when the patch or the Calamares version changes.
+key=$(cat "$SRC/installer/disk-view.patch" "$I"/calamares_*.dsc | sha256sum | cut -c1-16)
+module=$WORK/engine-$key.so
+if [ ! -s "$module" ]; then
+  (cd "$I/src" && patch -p1 < "$SRC/installer/disk-view.patch")
+  cmake -S "$I/src" -B "$I/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_SYSCONFDIR=/etc -DWITH_QT6=ON
+  ninja -C "$I/build" calamares_viewmodule_partition
+  strip -o "$module" "$I/build/src/modules/partition/libcalamares_viewmodule_partition.so"
+fi
+mkdir -p $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition
+cp "$module" $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition/libcalamares_viewmodule_partition.so
 
 chmod 755 $root/usr/bin/*
 find $root -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +

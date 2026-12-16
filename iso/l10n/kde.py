@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Runs inside the system image: gives the KDE programs our Persian sentences and names.
+
+KDE's own Persian is far from complete. Their translations stay; ours fill the gaps.
+usage: kde.py [root]
+"""
+import glob
+import json
+import re
+import struct
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else '/')
+LOCALE = ROOT / 'usr/share/locale'
+PLURALS = b'Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n > 1);\n'
+
+
+def words(name):
+    out = {}
+    for line in (HERE / name).read_text(encoding='utf-8').split('\n'):
+        if line and not line.startswith('#'):
+            en, fa = line.split('=', 1)
+            out[en.replace('\\n', '\n')] = fa.replace('\\n', '\n')
+    return out
+
+
+def read_mo(path):
+    d = path.read_bytes()
+    if struct.unpack('<I', d[:4])[0] != 0x950412DE:
+        return {}
+    n, ids, strs = struct.unpack('<3I', d[8:20])
+    out = {}
+    for i in range(n):
+        a, b = struct.unpack('<2I', d[ids + 8 * i:ids + 8 * i + 8])
+        c, e = struct.unpack('<2I', d[strs + 8 * i:strs + 8 * i + 8])
+        out[d[b:b + a]] = d[e:e + c]
+    return out
+
+
+def write_mo(path, cat):
+    items = sorted(cat.items())
+    n, ids, strs, blob = len(items), b'', b'', b''
+    pos = 28 + 16 * n
+    for k, _ in items:
+        ids += struct.pack('<2I', len(k), pos + len(blob))
+        blob += k + b'\0'
+    for _, v in items:
+        strs += struct.pack('<2I', len(v), pos + len(blob))
+        blob += v + b'\0'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, pos) + ids + strs + blob)
+
+
+# --- sentences ------------------------------------------------------------------------------
+TEXT = {k.replace('&', ''): v for k, v in words('kde-fa.txt').items()}
+added = files = 0
+# Catalogues of other languages tell which sentences exist; Ukrainian and Dutch are the most complete.
+names = {Path(p).name for lang in ('uk', 'nl', 'de') for p in glob.glob(str(LOCALE / lang / 'LC_MESSAGES/*.mo'))}
+for name in sorted(names):
+    ref = {}
+    for lang in ('de', 'nl', 'uk'):
+        f = LOCALE / lang / 'LC_MESSAGES' / name
+        if f.exists():
+            ref.update(read_mo(f))
+    ours = LOCALE / 'fa/LC_MESSAGES' / name
+    cat = {k: v for k, v in read_mo(ours).items() if v} if ours.exists() else {}
+    n = 0
+    for key in ref:
+        if not key or cat.get(key):
+            continue
+        forms = key.decode('utf-8', 'replace').split('\x04')[-1].split('\0')
+        fa = TEXT.get(forms[0].replace('&', ''))
+        if fa is None:
+            continue
+        if len(forms) > 1:  # singular and plural are the same in Persian
+            fa = fa + '\0' + fa
+        cat[key] = fa.encode()
+        n += 1
+    if n:
+        header = cat.get(b'', PLURALS)
+        if b'Plural-Forms' not in header:
+            header += b'Plural-Forms: nplurals=2; plural=(n > 1);\n'
+        elif b'nplurals=1' in header:
+            header = re.sub(rb'Plural-Forms:[^\n]*', b'Plural-Forms: nplurals=2; plural=(n > 1);', header)
+        cat[b''] = header
+        write_mo(ours, cat)
+        added += n
+        files += 1
+print(f'sentences: {added} added in {files} programs')
+
+
+# --- names kept inside plugin files -----------------------------------------------------------
+# A plugin carries its name in a small CBOR block. It lists about 50 languages; KoochOS has two, so the others
+# make room for ours. The block keeps its size, and nothing else in the file moves.
+class Cbor:
+    def __init__(self, data):
+        self.d, self.i = data, 0
+
+    def head(self):
+        b = self.d[self.i]
+        self.i += 1
+        major, low = b >> 5, b & 31
+        if low < 24:
+            return major, low
+        if low == 31:
+            return major, None
+        size = 1 << (low - 24)
+        v = int.from_bytes(self.d[self.i:self.i + size], 'big')
+        self.i += size
+        return major, v
+
+    def read(self):
+        start = self.i
+        major, v = self.head()
+        if major == 0:
+            return v
+        if major == 1:
+            return -1 - v
+        if major in (2, 3):
+            if v is None:
+                raise ValueError('split string')
+            s = self.d[self.i:self.i + v]
+            self.i += v
+            return s.decode() if major == 3 else bytes(s)
+        if major in (4, 5):
+            out = []
+            count = v if major == 4 else (None if v is None else 2 * v)
+            while (count is None and self.d[self.i] != 0xFF) or (count is not None and len(out) < count):
+                out.append(self.read())
+            if count is None:
+                self.i += 1
+            return out if major == 4 else dict(zip(out[::2], out[1::2]))
+        if major == 7:
+            return {20: False, 21: True, 22: None}.get(v, Raw(self.d[start:self.i]))
+        raise ValueError(f'major {major}')
+
+
+class Raw(bytes):
+    pass
+
+
+def head(major, v):
+    if v < 24:
+        return bytes([major << 5 | v])
+    for low, size in ((24, 1), (25, 2), (26, 4), (27, 8)):
+        if v < 1 << 8 * size:
+            return bytes([major << 5 | low]) + v.to_bytes(size, 'big')
+    raise ValueError(v)
+
+
+def dump(x):
+    if isinstance(x, Raw):
+        return bytes(x)
+    if x is None or isinstance(x, bool):
+        return bytes([{False: 0xF4, True: 0xF5, None: 0xF6}[x]])
+    if isinstance(x, int):
+        return head(0, x) if x >= 0 else head(1, -1 - x)
+    if isinstance(x, bytes):
+        return head(2, len(x)) + x
+    if isinstance(x, str):
+        return head(3, len(x.encode())) + x.encode()
+    if isinstance(x, list):
+        return head(4, len(x)) + b''.join(map(dump, x))
+    return head(5, len(x)) + b''.join(dump(k) + dump(v) for k, v in x.items())
+
+
+NAMES = words('kde-names.txt')
+
+
+def translate(plugin):
+    """Adds our name to a KPlugin dictionary. False when there is nothing to add."""
+    fa = NAMES.get(plugin.get('Name'))
+    if not fa:
+        return False
+    plugin['Name[fa]'] = fa
+    return True
+
+
+def patch_plugin(path):
+    data = bytearray(path.read_bytes())
+    mark = data.find(b'qt-project!\0')
+    if mark < 12:
+        return False
+    size = struct.unpack('<I', data[mark - 8:mark - 4])[0]
+    start = mark + 12 + 4  # after the note name and Qt's own four version bytes
+    room = size - 4
+    parser = Cbor(bytes(data[start:start + room]))
+    meta = parser.read()
+
+    def walk(x):
+        hit = False
+        if isinstance(x, dict):
+            if isinstance(x.get('KPlugin'), dict):
+                hit = translate(x['KPlugin'])
+                for group in (x, x['KPlugin']):
+                    for k in [k for k in group if isinstance(k, str) and re.search(r'\[(?!fa\])[^]]+\]$', k)]:
+                        del group[k]
+            for v in x.values():
+                hit = walk(v) or hit
+        return hit
+    if not walk(meta):
+        return False
+    new = dump(meta)
+    if len(new) > room:
+        return False
+    assert Cbor(new).read() == meta
+    data[start:start + room] = new + bytes(room - len(new))
+    path.write_bytes(data)
+    return True
+
+
+done = []
+for pattern in ('plasma/kcms/**/*.so', 'plasma/applets/*.so', 'kcms/*.so'):
+    for f in glob.glob(str(ROOT / 'usr/lib/x86_64-linux-gnu/qt6/plugins' / pattern), recursive=True):
+        if patch_plugin(Path(f)):
+            done.append(Path(f).stem)
+assert len(done) > 40 or ROOT != Path('/'), f'only {len(done)} plugins got a name'
+print(f'names in plugins: {len(done)}')
+
+for f in glob.glob(str(ROOT / 'usr/share/plasma/plasmoids/*/metadata.json')):
+    meta = json.loads(Path(f).read_text(encoding='utf-8'))
+    if 'Name[fa]' not in meta['KPlugin'] and translate(meta['KPlugin']):
+        Path(f).write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+def desktop_name(path, fa):
+    text = path.read_text(encoding='utf-8')
+    text = re.sub(r'^Name\[fa[^\]]*\]=.*\n', '', text, flags=re.M)
+    path.write_text(re.sub(r'^Name=.*$', lambda m: f'{m[0]}\nName[fa]={fa}', text, count=1, flags=re.M), encoding='utf-8')
+
+
+for f in glob.glob(str(ROOT / 'usr/share/systemsettings/categories/*.desktop')):
+    en = re.search(r'^Name=(.*)$', Path(f).read_text(encoding='utf-8'), re.M)
+    if en and en[1] in NAMES:
+        desktop_name(Path(f), NAMES[en[1]])
+
+# Programs get names that say what they do, as on the old desktop.
+APPS = {
+    'org.kde.dolphin': 'فایل‌ها', 'org.kde.konsole': 'ترمینال', 'org.kde.kate': 'یادداشت', 'org.kde.gwenview': 'عکس‌ها', 'org.kde.okular': 'خواندن PDF', 'org.kde.ark': 'فایل فشرده', 'org.kde.kcalc': 'ماشین‌حساب',
+    'org.kde.spectacle': 'عکس و فیلم از صفحه', 'org.kde.haruna': 'پخش ویدئو', 'org.kde.elisa': 'موسیقی', 'org.kde.kamoso': 'دوربین', 'org.kde.skanpage': 'اسکن سند', 'org.kde.filelight': 'فضای دیسک', 'org.kde.partitionmanager': 'مدیریت پارتیشن',
+    'org.kde.discover': 'نصب برنامه', 'systemsettings': 'تنظیمات', 'kdesystemsettings': 'تنظیمات', 'org.kde.kinfocenter': 'درباره‌ی سیستم', 'org.kde.plasma-systemmonitor': 'مدیر برنامه‌ها', 'org.kde.kdeconnect.app': 'اتصال به گوشی', 'org.kde.kclock': 'ساعت و زنگ',
+    'org.kde.kolourpaint': 'نقاشی', 'org.kde.krdc': 'اتصال به کامپیوتر دیگر', 'org.kde.krfb': 'اشتراک صفحه', 'org.kde.isoimagewriter': 'ساخت فلش نصب', 'org.kde.kwalletmanager': 'کیف رمزها', 'org.kde.kmenuedit': 'ویرایش منو', 'firefox-esr': 'فایرفاکس',
+    'libreoffice-writer': 'نوشتن (Writer)', 'libreoffice-calc': 'جدول (Calc)', 'libreoffice-impress': 'ارائه (Impress)', 'libreoffice-draw': 'رسم (Draw)', 'libreoffice-math': 'فرمول (Math)', 'timeshift-gtk': 'نقطه‌ی بازگشت', 'gdebi': 'نصب فایل deb', 'calamares-install-debian': 'نصب کوچ',
+}
+missing = [a for a, fa in APPS.items() if not (ROOT / f'usr/share/applications/{a}.desktop').exists() or desktop_name(ROOT / f'usr/share/applications/{a}.desktop', fa)]
+print('programs not installed:', ', '.join(missing) or 'none')

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Kooch session
-Name[fa]=نشست کوچ
-Exec=kooch-session
-NoDisplay=true
-OnlyShowIn=XFCE;

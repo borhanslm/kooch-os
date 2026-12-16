@@ -22,8 +22,7 @@ QRadioButton::indicator, QCheckBox::indicator { width: 18px; height: 18px; borde
 QRadioButton::indicator { border-radius: 11px; }
 QCheckBox::indicator { border-radius: 6px; }
 QRadioButton::indicator:checked, QCheckBox::indicator:checked { border: 2px solid #ffc49a; background-color: #ffc49a; }
-/* These legends are painted in fixed black, so they get a light backing */
-PartitionLabelsView { background-color: #d5d9ee; border-radius: 9px; }
+PartitionLabelsView { background: transparent; border: 0; padding: 0; }
 #sidebarApp QListView { border: 0; border-radius: 0; padding: 0; }
 
 /* The disk page belongs to the engine. These rules turn its plain list into our cards. */

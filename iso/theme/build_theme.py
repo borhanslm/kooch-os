@@ -186,31 +186,31 @@ G.update({
 BLUE, TEAL, ROSE, VIOLET, SLATE, AMBER, GREEN = ('#4b93f7', '#2463d9'), ('#37b3d0', '#157d9f'), ('#ee6f93', '#cb3f6b'), ('#a985ea', '#7a54c9'), ('#93a0b5', '#647089'), ('#f6b64a', '#de8a1b'), ('#1fb795', '#0a8570')
 MORE = {  # tile name: (glyph, colours, icon names)
     'draw': ('pencil', AMBER, ['libreoffice-draw']), 'slides': ('slides', ('#f08a5d', '#d55a34'), ['libreoffice-impress']), 'office': ('note', SLATE, ['libreoffice-startcenter', 'libreoffice-main']), 'math': ('calc', VIOLET, ['libreoffice-math']),
-    'pdf': ('note', ROSE, ['atril', 'evince']), 'zip': ('zip', AMBER, ['engrampa', 'file-roller']), 'music': ('music', ROSE, ['org.gnome.Rhythmbox3', 'rhythmbox', 'multimedia-audio-player']), 'camera': ('camera', TEAL, ['guvcview', 'camera-web', 'camera-photo', 'applets-screenshooter', 'org.xfce.screenshooter']),
-    'rec': ('rec', ROSE, ['simplescreenrecorder']), 'tasks': ('pulse', GREEN, ['org.xfce.taskmanager', 'utilities-system-monitor']), 'printer': ('printer', SLATE, ['printer', 'system-config-printer', 'printer-printing', 'cups']), 'bt': ('bluetooth', BLUE, ['blueman', 'blueman-device', 'bluetooth', 'preferences-system-bluetooth']),
+    'pdf': ('note', ROSE, ['okular', 'org.kde.okular', 'atril', 'evince']), 'zip': ('zip', AMBER, ['ark', 'org.kde.ark', 'engrampa', 'file-roller']), 'music': ('music', ROSE, ['elisa', 'org.kde.elisa', 'org.gnome.Rhythmbox3', 'rhythmbox', 'multimedia-audio-player']), 'camera': ('camera', TEAL, ['kamoso', 'org.kde.kamoso', 'spectacle', 'org.kde.spectacle', 'guvcview', 'camera-web', 'camera-photo', 'applets-screenshooter', 'org.xfce.screenshooter']),
+    'rec': ('rec', ROSE, ['simplescreenrecorder']), 'tasks': ('pulse', GREEN, ['org.kde.plasma-systemmonitor', 'org.xfce.taskmanager', 'utilities-system-monitor']), 'printer': ('printer', SLATE, ['printer', 'system-config-printer', 'printer-printing', 'cups']), 'bt': ('bluetooth', BLUE, ['blueman', 'blueman-device', 'bluetooth', 'preferences-system-bluetooth']),
     'net': ('network', TEAL, ['preferences-system-network', 'network-workgroup']), 'sound': ('sound', VIOLET, ['multimedia-volume-control', 'org.pulseaudio.pavucontrol', 'preferences-desktop-sound']), 'screen': ('screen', BLUE, ['org.xfce.settings.display', 'video-display', 'preferences-desktop-display']),
     'keyboard': ('keyboard', SLATE, ['org.xfce.settings.keyboard', 'preferences-desktop-keyboard', 'input-keyboard', 'onboard']), 'mouse': ('mouse', SLATE, ['org.xfce.settings.mouse', 'preferences-desktop-mouse', 'input-mouse', 'mousetweaks']), 'look': ('palette', ROSE, ['org.xfce.settings.appearance', 'preferences-desktop-theme', 'org.xfce.settings.color', 'preferences-color']),
     'bell': ('bell', AMBER, ['org.xfce.notification', 'preferences-system-notifications', 'xfce4-notifyd']), 'power': ('battery', GREEN, ['org.xfce.powermanager', 'xfce4-power-manager-settings', 'preferences-system-power']), 'window': ('window', BLUE, ['org.xfce.xfwm4', 'org.xfce.xfwm4-tweaks', 'org.xfce.workspaces', 'preferences-system-windows']),
     'panel': ('grid', VIOLET, ['org.xfce.panel', 'org.xfce.appfinder', 'applications-other', 'menulibre']), 'wall': ('image', TEAL, ['org.xfce.xfdesktop', 'preferences-desktop-wallpaper']), 'defaults': ('gear', SLATE, ['org.xfce.settings.default-applications', 'org.xfce.settings.editor', 'org.xfce.terminal-settings', 'preferences-desktop-default-applications', 'applications-system']),
     'session': ('clock', VIOLET, ['org.xfce.session', 'xfsm-logout', 'preferences-system-time']), 'a11y': ('ear', BLUE, ['org.xfce.settings.accessibility', 'preferences-desktop-accessibility', 'orca']), 'usb': ('usb', SLATE, ['org.xfce.volman', 'drive-removable-media', 'media-removable', 'drive-removable-media-usb']),
-    'shield': ('shield', GREEN, ['gufw', 'security-high', 'org.xfce.ScreenSaver', 'xfce4-screensaver', 'preferences-desktop-screensaver']), 'undo': ('undo', TEAL, ['timeshift']), 'scan': ('scan', SLATE, ['org.gnome.SimpleScan', 'simple-scan', 'scanner']), 'zoom': ('zoom', TEAL, ['magnus']), 'disk': ('disk', VIOLET, ['org.gnome.baobab', 'baobab', 'disk-usage-analyzer']),
-    'find': ('search', BLUE, ['org.xfce.catfish', 'catfish', 'system-search']), 'user': ('person', TEAL, ['mugshot', 'avatar-default', 'system-users', 'user-info']), 'sunset': ('clock', AMBER, ['redshift']), 'deb': ('zip', TEAL, ['gdebi', 'application-x-deb', 'application-vnd.debian.binary-package']), 'clip': ('note', AMBER, ['org.xfce.panel.clipman', 'xfce4-clipman-plugin']),
+    'shield': ('shield', GREEN, ['gufw', 'security-high', 'org.xfce.ScreenSaver', 'xfce4-screensaver', 'preferences-desktop-screensaver']), 'undo': ('undo', TEAL, ['timeshift']), 'scan': ('scan', SLATE, ['org.kde.skanpage', 'skanpage', 'org.gnome.SimpleScan', 'simple-scan', 'scanner']), 'zoom': ('zoom', TEAL, ['magnus']), 'disk': ('disk', VIOLET, ['filelight', 'partitionmanager', 'org.gnome.baobab', 'baobab', 'disk-usage-analyzer']),
+    'find': ('search', BLUE, ['org.xfce.catfish', 'catfish', 'system-search']), 'user': ('person', TEAL, ['mugshot', 'avatar-default', 'system-users', 'user-info']), 'sunset': ('clock', AMBER, ['kclock', 'org.kde.kclock', 'redshift']), 'deb': ('zip', TEAL, ['gdebi', 'application-x-deb', 'application-vnd.debian.binary-package']), 'clip': ('note', AMBER, ['org.xfce.panel.clipman', 'xfce4-clipman-plugin']),
 }
 LOGO = '<path d="M3 28L19 9L26 17"/><path d="M19 29L35 10L47 24"/>'
 kooch_menu = (f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="16" fill="{ACCENT}"/>'
               f'<g transform="translate(9.500 16.500) scale(.9)" fill="none" stroke="{SOFT}" stroke-width="7">{LOGO}</g></svg>')
 APPS = {
     'web': ['firefox-esr', 'firefox', 'web-browser', 'org.xfce.webbrowser', 'internet-web-browser'],
-    'files': ['org.xfce.thunar', 'Thunar', 'thunar', 'system-file-manager', 'org.xfce.filemanager'],
+    'files': ['org.kde.dolphin', 'org.xfce.thunar', 'Thunar', 'thunar', 'system-file-manager', 'org.xfce.filemanager'],
     'learn': ['kooch-academy'],
-    'note': ['org.xfce.mousepad', 'mousepad', 'accessories-text-editor', 'libreoffice-writer', 'text-editor'],
+    'note': ['org.kde.kate', 'kate', 'org.xfce.mousepad', 'mousepad', 'accessories-text-editor', 'libreoffice-writer', 'text-editor'],
     'sheet': ['libreoffice-calc'],
-    'photos': ['org.xfce.ristretto', 'ristretto', 'multimedia-photo-viewer', 'image-viewer'],
-    'term': ['org.xfce.terminal', 'org.xfce.terminalemulator', 'utilities-terminal', 'xfce4-terminal'],
-    'store': ['synaptic', 'system-software-install'],
-    'play': ['mpv', 'multimedia-video-player'],
-    'calc': ['galculator', 'accessories-calculator'],
-    'settings': ['org.xfce.settings.manager', 'preferences-system', 'preferences-desktop', 'xfce4-settings'],
+    'photos': ['org.kde.gwenview', 'gwenview', 'org.xfce.ristretto', 'ristretto', 'multimedia-photo-viewer', 'image-viewer'],
+    'term': ['org.kde.konsole', 'konsole', 'org.xfce.terminal', 'org.xfce.terminalemulator', 'utilities-terminal', 'xfce4-terminal'],
+    'store': ['plasmadiscover', 'org.kde.discover', 'muondiscover', 'synaptic', 'system-software-install'],
+    'play': ['haruna', 'org.kde.haruna', 'mpv', 'multimedia-video-player'],
+    'calc': ['org.kde.kcalc', 'kcalc', 'galculator', 'accessories-calculator'],
+    'settings': ['systemsettings', 'org.xfce.settings.manager', 'preferences-system', 'preferences-desktop', 'xfce4-settings'],
 }
 PLACES = {None: ['folder', 'inode-directory'], 'home': ['user-home', 'folder-home'], 'note': ['folder-documents'], 'down': ['folder-download', 'folder-downloads'],
           'image': ['folder-pictures'], 'music': ['folder-music'], 'film': ['folder-videos'], 'screen': ['user-desktop', 'folder-desktop'], 'share': ['folder-publicshare', 'folder-remote'], 'pencil': ['folder-templates']}
@@ -261,7 +261,7 @@ for n in ('install-debian', 'calamares'):
 for key, names in PLACES.items():
     for n in names:
         (icons / 'scalable/places' / f'{n}.svg').write_text(folder(key))
-(icons / 'index.theme').write_text('[Icon Theme]\nName=Kooch\nComment=KoochOS icons\nInherits=elementary-xfce-dark,elementary-xfce,Adwaita,hicolor\nDirectories=scalable/apps,scalable/places,scalable/status\n\n'
+(icons / 'index.theme').write_text('[Icon Theme]\nName=Kooch\nComment=KoochOS icons\nInherits=breeze-dark,breeze,hicolor\nDirectories=scalable/apps,scalable/places,scalable/status\n\n'
                                    '[scalable/apps]\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Applications\n\n[scalable/places]\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Places\n\n[scalable/status]\nSize=24\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Status\n')
 
 # ---- Boot menu picture ----

@@ -23,14 +23,14 @@ WORDS = {
     (P, 'After:'): ('بعد از نصب:', 'After installing:'),
     (P, 'Reuse %1 as home partition for %2'): ('پوشه‌های شخصی روی %1 بمانند و در %2 استفاده شوند', 'Keep the personal folders on %1 and use them in %2'),
     (P, '<strong>Select a partition to shrink, then drag the bottom bar to resize</strong>'):
-        ('<strong>۱. در نوار «الان» روی بخش بزرگ ویندوز بزنید. ۲. در نوار «بعد از نصب» مرز را بکشید تا سهم هر کدام معلوم شود.</strong>',
-         '<strong>1. Click the large Windows partition in the “Now” bar. 2. Drag the border in the “After installing” bar to share the space.</strong>'),
+        ('<strong>دستگیره‌ی سفید را بکشید تا سهم هر سیستم معلوم شود.</strong>',
+         '<strong>Drag the white handle to share the space.</strong>'),
     (P, '%1 will be shrunk to %2MiB and a new %3MiB partition will be created for %4.'):
-        ('بخش %1 به %2 مگابایت کوچک می‌شود و %3 مگابایت به %4 می‌رسد.', '%1 shrinks to %2 MiB, and %3 MiB goes to %4.'),
+        ('برای \u2068%1\u2069: %2 گیگابایت، برای \u2068%4\u2069: %3 گیگابایت', '%1 keeps %2 GB, %4 gets %3 GB'),
     (P, '<strong>Select a partition to install on</strong>'): ('<strong>بخشی را که باید پاک شود انتخاب کنید.</strong>', '<strong>Choose the partition to erase.</strong>'),
     (P, 'An EFI system partition cannot be found anywhere on this system. Please go back and use manual partitioning to set up %1.'):
         ('بخش راه‌انداز (EFI) روی این کامپیوتر پیدا نشد. «تقسیم دستی» را انتخاب کنید و برای %1 یکی بسازید.', None),
-    (P, 'The EFI system partition at %1 will be used for starting %2.'): ('%2 از بخش راه‌انداز %1 بالا می‌آید.', '%2 starts from the EFI partition %1.'),
+    (P, 'The EFI system partition at %1 will be used for starting %2.'): ('راه‌انداز \u2068%2\u2069 در \u2068%1\u2069 نصب می‌شود.', '%2 starts from the EFI partition %1.'),
     (P, 'EFI system partition:'): ('بخش راه‌انداز (EFI):', None),
     (P, 'This storage device does not seem to have an operating system on it. ' + REVIEW):
         ('روی این دیسک سیستم‌عاملی پیدا نشد. یکی را انتخاب کنید.', 'No operating system was found on this disk. Choose one.'),

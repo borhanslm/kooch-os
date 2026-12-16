@@ -8,3 +8,5 @@ RUN rm -f /etc/apt/sources.list /etc/apt/sources.list.d/* \
       mtools dosfstools grub-pc-bin grub-efi-amd64-bin grub-common isolinux syslinux-common cpio file \
       qemu-system-x86 qemu-utils ovmf netpbm zstd kmod libglib2.0-bin python3-pil \
       dpkg-dev qt6-l10n-tools qemu-system-gui ntfs-3g gdisk fdisk
+# Needed to build one module of the installer engine with installer/disk-view.patch
+RUN apt-get build-dep -y calamares && apt-get install -y ninja-build patch

@@ -1,0 +1,6 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": { "Id": "org.kooch.menu", "Name": "Kooch Menu", "Name[fa]": "منوی کوچ", "Description": "Search first, pinned programs below", "Description[fa]": "جست‌وجو در بالا و برنامه‌های سنجاق‌شده زیر آن", "Icon": "kooch-menu", "Category": "Application Launchers", "License": "GPL-3.0-or-later", "Version": "1.0" },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

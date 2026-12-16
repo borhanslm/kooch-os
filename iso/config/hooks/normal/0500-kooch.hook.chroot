@@ -7,42 +7,46 @@ printf 'fa_IR UTF-8\nen_US.UTF-8 UTF-8\n' > /etc/locale.gen
 locale-gen
 printf 'LANG=fa_IR.UTF-8\n' > /etc/default/locale
 python3 /usr/share/kooch/l10n/apply.py
+python3 /usr/share/kooch/l10n/kde.py
 rm -rf /usr/share/kooch/l10n
 
 # Identity: our own name, while still saying that this is Debian underneath.
 # live-build writes a regular /etc/os-release of its own, so both places are set.
 dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="KoochOS 0.5 (test)"
+PRETTY_NAME="KoochOS 0.6 (test)"
 NAME="KoochOS"
-VERSION_ID="0.5"
-VERSION="0.5 (test)"
+VERSION_ID="0.6"
+VERSION="0.6 (test)"
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie
 ID=kooch
 ID_LIKE=debian
 EOF
 cp --remove-destination /usr/lib/os-release /etc/os-release
-printf 'KoochOS 0.5 \\n \\l\n\n' > /etc/issue
+printf 'KoochOS 0.6 \\n \\l\n\n' > /etc/issue
 
 # Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
 wall=/usr/share/backgrounds/kooch/dawn.jpg
 test -s $wall
-for f in /usr/share/backgrounds/xfce/*; do ln -sf $wall "$f"; done
+size=$(python3 -c "import gi; gi.require_version('GdkPixbuf', '2.0'); from gi.repository import GdkPixbuf as G; i = G.Pixbuf.get_file_info('$wall'); print(f'{i[1]}x{i[2]}')")
+mkdir -p /usr/share/wallpapers/KoochDawn/contents/images
+ln -sf $wall /usr/share/wallpapers/KoochDawn/contents/images/$size.jpg
 mkdir -p /usr/share/images/desktop-base
 ln -sf $wall /usr/share/images/desktop-base/default
 
 # Our look must be complete, or the build stops here.
-for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/themes/Kooch-Dawn/xfwm4/themerc /usr/share/icons/Kooch/index.theme \
-  /usr/share/kooch/layout/{rtl,ltr}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml; do
+for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/icons/Kooch/index.theme \
+  /usr/share/color-schemes/KoochDawn.colors /usr/share/plasma/look-and-feel/org.kooch.dawn/contents/layouts/org.kde.plasma.desktop-layout.js \
+  /usr/share/plasma/plasmoids/org.kooch.{menu,clock}/contents/ui/main.qml; do
   test -s "$f"
 done
 gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
-chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session /usr/bin/kooch-install-icon /usr/bin/kooch-install /usr/bin/kooch-greeter /usr/bin/kooch-greeter-session
+chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-install-icon /usr/bin/kooch-install /usr/bin/kooch-greeter /usr/bin/kooch-greeter-session
 
 # The Kooch installer: our own pages (etc/calamares) on the Calamares engine
 b=/etc/calamares/branding/kooch
-sed -i 's/@VERSION@/0.5/' $b/branding.desc
+sed -i 's/@VERSION@/0.6/' $b/branding.desc
 cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch.svg
 for f in $b/{welcomeq,localeq,usersq,summaryq,finishedq,show,calamares-sidebar,calamares-navigation}.qml /usr/share/calamares/lang/calamares_{fa,en}.qm; do test -s $f; done
 grep -q '^branding: kooch' /etc/calamares/settings.conf
@@ -75,13 +79,12 @@ for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart calamare
   f=/etc/xdg/autostart/$a.desktop
   if [ -f $f ] && ! grep -q '^Hidden=true' $f; then sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f; fi
 done
-# Debian's file excludes Xfce, but nothing else here can ask for the administrator password.
-sed -i 's/^\(NotShowIn=.*\)XFCE;/\1/' /etc/xdg/autostart/lxpolkit.desktop
-if grep '^NotShowIn' /etc/xdg/autostart/lxpolkit.desktop | grep -q XFCE; then exit 1; fi
+# Flathub in the software centre. It only adds an address; nothing is downloaded until somebody installs an app.
+curl -fsSL --retry 3 -o /etc/flatpak/remotes.d/flathub.flatpakrepo --create-dirs https://dl.flathub.org/repo/flathub.flatpakrepo
 # This service only guards shutdown during an update; the timers do the updating without it.
 systemctl disable unattended-upgrades.service
 python3 -c "import cairo, gi; gi.require_version('Gtk', '3.0'); gi.require_version('LightDM', '1')"
-python3 -m py_compile /usr/bin/kooch-menu /usr/bin/kooch-greeter && rm -rf /usr/bin/__pycache__
+python3 -m py_compile /usr/bin/kooch-greeter && rm -rf /usr/bin/__pycache__
 
 # Printing starts when something prints, not at every boot.
 systemctl disable cups.service cups.path || true

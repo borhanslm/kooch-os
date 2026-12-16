@@ -1,0 +1,11 @@
+[KDE]
+LookAndFeelPackage=org.kooch.dawn
+AnimationDurationFactor=0.75
+
+[General]
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,8.5,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+TerminalApplication=konsole
+BrowserApplication=firefox-esr.desktop

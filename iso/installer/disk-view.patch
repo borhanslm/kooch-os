@@ -1,0 +1,561 @@
+diff -ruN a/src/modules/partition/core/ColorUtils.cpp b/src/modules/partition/core/ColorUtils.cpp
+--- a/src/modules/partition/core/ColorUtils.cpp	2026-12-16 03:33:15.407234491 -0500
++++ b/src/modules/partition/core/ColorUtils.cpp	2026-12-16 03:33:15.745606296 -0500
+@@ -32,21 +32,21 @@
+ static const int NUM_NEW_PARTITION_COLORS = 4;
+ //Let's try to use the Breeze palette
+ static const QColor PARTITION_COLORS[ NUM_PARTITION_COLORS ] = {
+-    "#2980b9",  //Dark Plasma Blue
+-    "#27ae60",  //Dark Icon Green
+-    "#c9ce3b",  //Dirty Yellow
+-    "#3daee9",  //Plasma Blue
+-    "#9b59b6",  //Purple
++    "#6f8fe0",  //Dark Plasma Blue
++    "#4fa7b5",  //Dark Icon Green
++    "#8b7fd1",  //Dirty Yellow
++    "#5c78b8",  //Plasma Blue
++    "#b07fb8",  //Purple
+ };
+ static const QColor NEW_PARTITION_COLORS[ NUM_NEW_PARTITION_COLORS ] = {
+-    "#c0392b",  //Dark Icon Red
+-    "#f39c1f",  //Dark Icon Yellow
+-    "#f1b7bc",  //Light Salmon
+-    "#fed999",  //Light Orange
++    "#ffc49a",  //Dark Icon Red
++    "#ffb07c",  //Dark Icon Yellow
++    "#f2a08c",  //Light Salmon
++    "#ffdcb8",  //Light Orange
+ };
+-static QColor FREE_SPACE_COLOR = "#777777";
+-static QColor EXTENDED_COLOR = "#aaaaaa";
+-static QColor UNKNOWN_DISKLABEL_COLOR = "#4d4151";
++static QColor FREE_SPACE_COLOR = "#36406c";
++static QColor EXTENDED_COLOR = "#46507f";
++static QColor UNKNOWN_DISKLABEL_COLOR = "#36406c";
+ 
+ static QMap< QString, QColor > s_partitionColorsCache;
+ 
+diff -ruN a/src/modules/partition/gui/ChoicePage.cpp b/src/modules/partition/gui/ChoicePage.cpp
+--- a/src/modules/partition/gui/ChoicePage.cpp	2026-12-16 03:33:15.407579716 -0500
++++ b/src/modules/partition/gui/ChoicePage.cpp	2026-12-16 03:33:16.843759772 -0500
+@@ -53,6 +53,8 @@
+ #include <QDir>
+ #include <QFutureWatcher>
+ #include <QLabel>
++#include <QLocale>
++#include <QTimer>
+ #include <QListView>
+ #include <QtConcurrent/QtConcurrent>
+ 
+@@ -964,7 +966,7 @@
+ 
+     layout = new QVBoxLayout;
+     m_previewBeforeFrame->setLayout( layout );
+-    Calamares::unmarginLayout( layout );
++    layout->setContentsMargins( layoutDirection() == Qt::RightToLeft ? 26 : 0, 0, layoutDirection() == Qt::RightToLeft ? 0 : 26, 0 );
+     layout->setSpacing( 6 );
+ 
+     PartitionBarsView::NestedPartitionsMode mode
+@@ -1036,7 +1038,7 @@
+ 
+     QVBoxLayout* layout = new QVBoxLayout;
+     m_previewAfterFrame->setLayout( layout );
+-    Calamares::unmarginLayout( layout );
++    layout->setContentsMargins( layoutDirection() == Qt::RightToLeft ? 26 : 0, 0, layoutDirection() == Qt::RightToLeft ? 0 : 26, 0 );
+     layout->setSpacing( 6 );
+ 
+     PartitionBarsView::NestedPartitionsMode mode
+@@ -1084,13 +1086,22 @@
+                  [ this, sizeLabel ]( const QString& path, qint64 size, qint64 sizeNext )
+                  {
+                      Q_UNUSED( path )
++                     // Kooch: gigabytes and the name of the drive instead of mebibytes and /dev/sda3.
++                     const QModelIndex chosen = m_beforePartitionBarsView->selectionModel()->currentIndex();
++                     QString name = chosen.data( PartitionModel::FileSystemLabelRole ).toString();
++                     if ( name.isEmpty() )
++                     {
++                         name = chosen.data().toString();
++                     }
++                     const auto gigabytes = []( qint64 bytes )
++                     { return QLocale().toString( bytes / 1073741824.0, 'f', 1 ); };
+                      sizeLabel->setText(
+                          tr( "%1 will be shrunk to %2MiB and a new "
+                              "%3MiB partition will be created for %4.",
+                              "@info, %1 is partition name, %4 is product name" )
+-                             .arg( m_beforePartitionBarsView->selectionModel()->currentIndex().data().toString() )
+-                             .arg( Calamares::BytesToMiB( size ) )
+-                             .arg( Calamares::BytesToMiB( sizeNext ) )
++                             .arg( name )
++                             .arg( gigabytes( size ) )
++                             .arg( gigabytes( sizeNext ) )
+                              .arg( Calamares::Branding::instance()->shortProductName() ) );
+                  } );
+ 
+@@ -1106,6 +1117,51 @@
+         m_beforePartitionBarsView->setSelectionFilter( filter );
+         m_beforePartitionLabelsView->setSelectionFilter( filter );
+ 
++        // Kooch: start with the largest part that can shrink, normally Windows. It is only a suggestion:
++        // another one can be clicked, and nothing happens before the review page.
++        QTimer::singleShot( 0,
++                            this,
++                            [ this, filter ]
++                            {
++                                if ( m_config->installChoice() != InstallChoice::Alongside || !m_beforePartitionBarsView
++                                     || !m_afterPartitionSplitterWidget )
++                                {
++                                    return;
++                                }
++                                QModelIndex best = m_beforePartitionBarsView->selectionModel()->currentIndex();
++                                if ( best.isValid() )
++                                {
++                                    // Chosen already, but the lower bar was rebuilt after that.
++                                    if ( m_afterPartitionSplitterWidget->splitPartitionSize() < 0 )
++                                    {
++                                        doAlongsideSetupSplitter( best, QModelIndex() );
++                                    }
++                                    return;
++                                }
++                                qint64 size = 0;
++                                const auto* model = m_beforePartitionBarsView->model();
++                                for ( int i = 0; i < model->rowCount(); ++i )
++                                {
++                                    const QModelIndex index = model->index( i, 0 );
++                                    const qint64 s = index.data( PartitionModel::SizeRole ).toLongLong();
++                                    if ( !index.data( PartitionModel::IsFreeSpaceRole ).toBool() && s > size
++                                         && filter( index ) )
++                                    {
++                                        best = index;
++                                        size = s;
++                                    }
++                                }
++                                if ( best.isValid() )
++                                {
++                                    m_beforePartitionBarsView->selectionModel()->setCurrentIndex(
++                                        best, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows );
++                                    if ( m_afterPartitionSplitterWidget->splitPartitionSize() < 0 )
++                                    {
++                                        doAlongsideSetupSplitter( best, QModelIndex() );
++                                    }
++                                }
++                            } );
++
+         break;
+     }
+     case InstallChoice::Erase:
+diff -ruN a/src/modules/partition/gui/PartitionBarsView.cpp b/src/modules/partition/gui/PartitionBarsView.cpp
+--- a/src/modules/partition/gui/PartitionBarsView.cpp	2026-12-16 03:33:15.407774652 -0500
++++ b/src/modules/partition/gui/PartitionBarsView.cpp	2026-12-16 03:33:16.828862497 -0500
+@@ -21,10 +21,10 @@
+ #include <QGuiApplication>
+ #include <QMouseEvent>
+ #include <QPainter>
++#include <QPainterPath>
+ 
+-static const int VIEW_HEIGHT = qMax( Calamares::defaultFontHeight() + 8,  // wins out with big fonts
+-                                     int( Calamares::defaultFontHeight() * 0.6 ) + 22 );  // wins out with small fonts
+-static constexpr int CORNER_RADIUS = 3;
++static const int VIEW_HEIGHT = qMax( Calamares::defaultFontHeight() + 18, 40 );
++static constexpr int CORNER_RADIUS = 11;
+ static const int EXTENDED_PARTITION_MARGIN = qMax( 4, VIEW_HEIGHT / 6 );
+ 
+ // The SELECTION_MARGIN is applied within a hardcoded 2px padding anyway, so
+@@ -97,88 +97,43 @@
+ void
+ PartitionBarsView::drawSection( QPainter* painter, const QRect& rect_, int x, int width, const QModelIndex& index )
+ {
+-    QColor color
+-        = index.isValid() ? index.data( Qt::DecorationRole ).value< QColor >() : ColorUtils::unknownDisklabelColor();
+-    bool isFreeSpace = index.isValid() ? index.data( PartitionModel::IsFreeSpaceRole ).toBool() : true;
+-
+-    QRect rect = rect_;
+-    const int y = rect.y();
+-    const int height = rect.height();
+-    const int radius = qMax( 1, CORNER_RADIUS - ( VIEW_HEIGHT - height ) / 2 );
+-    painter->setClipRect( x, y, width, height );
+-    painter->translate( 0.5, 0.5 );
+-
+-    rect.adjust( 0, 0, -1, -1 );
+-
+-    if ( selectionMode() != QAbstractItemView::NoSelection &&  // no hover without selection
+-         m_hoveredIndex.isValid() && index == m_hoveredIndex )
++    const bool known = index.isValid();
++    QColor color = known ? index.data( Qt::DecorationRole ).value< QColor >() : ColorUtils::unknownDisklabelColor();
++    const bool choosing = selectionMode() != QAbstractItemView::NoSelection;
++    const bool selected = choosing && known && selectionModel() && !selectionModel()->selectedIndexes().isEmpty()
++        && selectionModel()->selectedIndexes().first() == index;
++    if ( choosing && m_hoveredIndex.isValid() && index == m_hoveredIndex && canBeSelected( index ) )
+     {
+-        if ( canBeSelected( index ) )
+-        {
+-            painter->setBrush( color.lighter( 115 ) );
+-        }
+-        else
+-        {
+-            painter->setBrush( color );
+-        }
++        color = color.lighter( 112 );
+     }
+-    else
++    // Kooch: flat colours on one rounded track, with a thin gap between the parts.
++    QRectF part( x, rect_.y(), width, rect_.height() );
++    if ( part.right() < rect_.right() - 1 )
+     {
+-        painter->setBrush( color );
++        part.setRight( part.right() - 3 );
+     }
+-
+-    QColor borderColor = color.darker();
+-
+-    painter->setPen( borderColor );
+-
+-    painter->drawRoundedRect( rect, radius, radius );
+-
+-    // Draw shade
+-    if ( !isFreeSpace )
++    if ( part.width() < 2 )
+     {
+-        rect.adjust( 2, 2, -2, -2 );
++        part.setWidth( 2 );
+     }
+-
+-    QLinearGradient gradient( 0, 0, 0, height / 2 );
+-
+-    qreal c = isFreeSpace ? 0 : 1;
+-    gradient.setColorAt( 0, QColor::fromRgbF( c, c, c, 0.3 ) );
+-    gradient.setColorAt( 1, QColor::fromRgbF( c, c, c, 0 ) );
+-
++    QPainterPath track;
++    track.addRoundedRect( QRectF( rect_ ), CORNER_RADIUS, CORNER_RADIUS );
++    QPainterPath shape;
++    shape.addRoundedRect( part, 3, 3 );
++    shape = shape.intersected( track );
++    painter->setClipping( false );
+     painter->setPen( Qt::NoPen );
+-
+-    painter->setBrush( gradient );
+-    painter->drawRoundedRect( rect, radius, radius );
+-
+-    if ( selectionMode() != QAbstractItemView::NoSelection && index.isValid() && selectionModel()
+-         && !selectionModel()->selectedIndexes().isEmpty() && selectionModel()->selectedIndexes().first() == index )
++    painter->setBrush( color );
++    painter->drawPath( shape );
++    if ( selected )
+     {
+-        painter->setPen( QPen( borderColor, 1 ) );
+-        QColor highlightColor = QPalette().highlight().color();
+-        highlightColor = highlightColor.lighter( 500 );
+-        highlightColor.setAlpha( 120 );
+-        painter->setBrush( highlightColor );
+-
+-        QRect selectionRect = rect;
+-        selectionRect.setX( x + 1 );
+-        selectionRect.setWidth( width - 3 );  //account for the previous rect.adjust
+-
+-        if ( rect.x() > selectionRect.x() )  //hack for first item
+-        {
+-            selectionRect.adjust( rect.x() - selectionRect.x(), 0, 0, 0 );
+-        }
+-
+-        if ( rect.right() < selectionRect.right() )  //hack for last item
+-        {
+-            selectionRect.adjust( 0, 0, -( selectionRect.right() - rect.right() ), 0 );
+-        }
+-
+-        selectionRect.adjust( SELECTION_MARGIN, SELECTION_MARGIN, -SELECTION_MARGIN, -SELECTION_MARGIN );
+-
+-        painter->drawRoundedRect( selectionRect, radius - 1, radius - 1 );
++        QPainterPath inner;
++        inner.addRoundedRect( part.adjusted( 1.5, 1.5, -1.5, -1.5 ), CORNER_RADIUS - 1, CORNER_RADIUS - 1 );
++        painter->setBrush( Qt::NoBrush );
++        painter->setPen( QPen( Qt::white, 3 ) );
++        painter->drawPath( inner );
++        painter->setPen( Qt::NoPen );
+     }
+-
+-    painter->translate( -0.5, -0.5 );
+ }
+ 
+ void
+diff -ruN a/src/modules/partition/gui/PartitionLabelsView.cpp b/src/modules/partition/gui/PartitionLabelsView.cpp
+--- a/src/modules/partition/gui/PartitionLabelsView.cpp	2026-12-16 03:33:15.407815111 -0500
++++ b/src/modules/partition/gui/PartitionLabelsView.cpp	2026-12-16 03:33:16.840637891 -0500
+@@ -32,6 +32,8 @@
+ static const int LABEL_PARTITION_SQUARE_MARGIN = qMax( Calamares::defaultFontHeight() - 2, 18 );
+ static const int LABELS_MARGIN = LABEL_PARTITION_SQUARE_MARGIN;
+ static const int CORNER_RADIUS = 2;
++static const QColor NAME_COLOR = "#f2f3fb";
++static const QColor SIZE_COLOR = "#b9c0de";
+ 
+ static QStringList
+ buildUnknownDisklabelTexts( Device* dev )
+@@ -79,7 +81,6 @@
+     Q_UNUSED( event )
+ 
+     QPainter painter( viewport() );
+-    painter.fillRect( rect(), palette().window() );
+     painter.setRenderHint( QPainter::Antialiasing );
+ 
+     QRect lRect = labelsRect();
+@@ -96,26 +97,19 @@
+ static void
+ drawPartitionSquare( QPainter* painter, const QRect& rect, const QBrush& brush )
+ {
+-    painter->fillRect( rect.adjusted( 1, 1, -1, -1 ), brush );
+     painter->setRenderHint( QPainter::Antialiasing, true );
+-    painter->setPen( QPalette().shadow().color() );
+-    painter->translate( .5, .5 );
+-    painter->drawRoundedRect( rect.adjusted( 0, 0, -1, -1 ), CORNER_RADIUS, CORNER_RADIUS );
+-    painter->translate( -.5, -.5 );
++    painter->setPen( Qt::NoPen );
++    painter->setBrush( brush );
++    painter->drawEllipse( QRectF( rect ).adjusted( 0, 0, -1, -1 ) );
+ }
+ 
+ static void
+-drawSelectionSquare( QPainter* painter, const QRect& rect, const QBrush& brush )
++drawSelectionSquare( QPainter* painter, const QRect& rect, const QBrush& )
+ {
+     painter->save();
+-    painter->setPen( QPen( brush.color().darker(), 1 ) );
+-    QColor highlightColor = QPalette().highlight().color();
+-    highlightColor = highlightColor.lighter( 500 );
+-    highlightColor.setAlpha( 120 );
+-    painter->setBrush( highlightColor );
+-    painter->translate( .5, .5 );
+-    painter->drawRoundedRect( rect.adjusted( 0, 0, -1, -1 ), CORNER_RADIUS, CORNER_RADIUS );
+-    painter->translate( -.5, -.5 );
++    painter->setPen( Qt::NoPen );
++    painter->setBrush( Qt::white );
++    painter->drawEllipse( QRectF( rect ).adjusted( 1, 1, -2, -2 ) );
+     painter->restore();
+ }
+ 
+@@ -144,6 +138,14 @@
+             continue;
+         }
+ 
++        // Kooch: the 16 MiB "Microsoft reserved" part has no file system and means nothing to anybody.
++        if ( !index.data( PartitionModel::IsPartitionNewRole ).toBool()
++             && index.data( PartitionModel::FileSystemTypeRole ).toInt() == FileSystem::Unknown
++             && index.data( PartitionModel::SizeRole ).toLongLong() <= 128_MiB )
++        {
++            continue;
++        }
++
+         if ( !modl->hasChildren( index ) || !m_extendedPartitionHidden )
+         {
+             list.append( index );
+@@ -206,7 +208,12 @@
+     }
+     else if ( index.data( PartitionModel::OsproberNameRole ).toString().isEmpty() )
+     {
+-        firstLine = index.data().toString();
++        // Kooch: the name people gave the drive says more than "sda3".
++        firstLine = index.data( PartitionModel::FileSystemLabelRole ).toString();
++        if ( firstLine.isEmpty() )
++        {
++            firstLine = index.data().toString();
++        }
+         if ( firstLine.startsWith( "/dev/" ) )
+         {
+             firstLine.remove( 0, 5 );  // "/dev/"
+@@ -215,6 +222,10 @@
+     else
+     {
+         firstLine = index.data( PartitionModel::OsproberNameRole ).toString();
++        if ( index.data( PartitionModel::FileSystemTypeRole ).toInt() == FileSystem::Fat32 )
++        {
++            firstLine = tr( "EFI system", "@label" );
++        }
+     }
+ 
+     if ( index.data( PartitionModel::IsFreeSpaceRole ).toBool()
+@@ -360,7 +371,9 @@
+                                 const QPoint& pos,
+                                 bool selected )
+ {
+-    painter->setPen( Qt::black );
++    // Kooch: light letters on the dark page; sizes such as "39 GiB" always read from the left.
++    painter->setLayoutDirection( Qt::LeftToRight );
++    painter->setPen( NAME_COLOR );
+     int vertOffset = 0;
+     int width = 0;
+     for ( const QString& textLine : text )
+@@ -369,7 +382,7 @@
+         painter->drawText(
+             pos.x() + LABEL_PARTITION_SQUARE_MARGIN, pos.y() + vertOffset + textSize.height() / 2, textLine );
+         vertOffset += textSize.height();
+-        painter->setPen( Qt::gray );
++        painter->setPen( SIZE_COLOR );
+         width = qMax( width, textSize.width() );
+     }
+ 
+@@ -382,7 +395,7 @@
+         drawSelectionSquare( painter, partitionSquareRect.adjusted( 2, 2, -2, -2 ), color );
+     }
+ 
+-    painter->setPen( Qt::black );
++    painter->setPen( NAME_COLOR );
+ }
+ 
+ QModelIndex
+diff -ruN a/src/modules/partition/gui/PartitionSplitterWidget.cpp b/src/modules/partition/gui/PartitionSplitterWidget.cpp
+--- a/src/modules/partition/gui/PartitionSplitterWidget.cpp	2026-12-16 03:33:15.407887837 -0500
++++ b/src/modules/partition/gui/PartitionSplitterWidget.cpp	2026-12-16 03:33:16.836514157 -0500
+@@ -29,9 +29,8 @@
+ 
+ using Calamares::Partition::PartitionIterator;
+ 
+-static const int VIEW_HEIGHT = qMax( Calamares::defaultFontHeight() + 8,  // wins out with big fonts
+-                                     int( Calamares::defaultFontHeight() * 0.6 ) + 22 );  // wins out with small fonts
+-static const int CORNER_RADIUS = 3;
++static const int VIEW_HEIGHT = qMax( Calamares::defaultFontHeight() + 18, 40 );
++static const int CORNER_RADIUS = 11;
+ static const int EXTENDED_PARTITION_MARGIN = qMax( 4, VIEW_HEIGHT / 6 );
+ 
+ /** @brief Applies @p operation to each item
+@@ -85,7 +84,7 @@
+     , m_itemPrefSize( 0 )
+     , m_resizing( false )
+     , m_resizeHandleX( 0 )
+-    , HANDLE_SNAP( QApplication::startDragDistance() )
++    , HANDLE_SNAP( qMax( 14, QApplication::startDragDistance() ) )
+     , m_drawNestedPartitions( false )
+ {
+     setMouseTracking( true );
+@@ -245,7 +244,7 @@
+         if ( m_items[ i ].itemPath == itemToResize.itemPath )
+         {
+             m_items.insert( i + 1,
+-                            { "", QColor( "#c0392b" ), false, newSize, PartitionSplitterItem::ResizingNext, {} } );
++                            { "", QColor( "#ffc49a" ), false, newSize, PartitionSplitterItem::ResizingNext, {} } );
+             m_itemToResizeNext = m_items[ i + 1 ];
+             break;
+         }
+@@ -256,7 +255,7 @@
+                 if ( m_items[ i ].children[ j ].itemPath == itemToResize.itemPath )
+                 {
+                     m_items[ i ].children.insert(
+-                        j + 1, { "", QColor( "#c0392b" ), false, newSize, PartitionSplitterItem::ResizingNext, {} } );
++                        j + 1, { "", QColor( "#ffc49a" ), false, newSize, PartitionSplitterItem::ResizingNext, {} } );
+                     m_itemToResizeNext = m_items[ i ].children[ j + 1 ];
+                     break;
+                 }
+@@ -457,39 +456,25 @@
+                                       int width,
+                                       const PartitionSplitterItem& item )
+ {
+-    QColor color = item.color;
+-    bool isFreeSpace = item.isFreeSpace;
+-
+-    QRect rect = rect_;
+-    const int y = rect.y();
+-    const int rectHeight = rect.height();
+-    const int radius = qMax( 1, CORNER_RADIUS - ( height() - rectHeight ) / 2 );
+-    painter->setClipRect( x, y, width, rectHeight );
+-    painter->translate( 0.5, 0.5 );
+-
+-    rect.adjust( 0, 0, -1, -1 );
+-    const QColor borderColor = color.darker();
+-    painter->setPen( borderColor );
+-    painter->setBrush( color );
+-    painter->drawRoundedRect( rect, radius, radius );
+-
+-    // Draw shade
+-    if ( !isFreeSpace )
+-    {
+-        rect.adjust( 2, 2, -2, -2 );
+-    }
+-
+-    QLinearGradient gradient( 0, 0, 0, rectHeight / 2 );
+-
+-    qreal c = isFreeSpace ? 0 : 1;
+-    gradient.setColorAt( 0, QColor::fromRgbF( c, c, c, 0.3 ) );
+-    gradient.setColorAt( 1, QColor::fromRgbF( c, c, c, 0 ) );
+-
++    // Kooch: flat colours on one rounded track, with a thin gap between the parts.
++    QRectF part( x, rect_.y(), width, rect_.height() );
++    if ( part.right() < rect_.right() - 1 )
++    {
++        part.setRight( part.right() - 3 );
++    }
++    if ( part.width() < 2 )
++    {
++        part.setWidth( 2 );
++    }
++    QPainterPath track;
++    track.addRoundedRect( QRectF( rect_ ), CORNER_RADIUS, CORNER_RADIUS );
++    QPainterPath shape;
++    shape.addRoundedRect( part, 3, 3 );
++    shape = shape.intersected( track );
++    painter->setClipping( false );
+     painter->setPen( Qt::NoPen );
+-    painter->setBrush( gradient );
+-    painter->drawRoundedRect( rect, radius, radius );
+-
+-    painter->translate( -0.5, -0.5 );
++    painter->setBrush( item.color );
++    painter->drawPath( shape );
+ }
+ 
+ void
+@@ -499,48 +484,19 @@
+     {
+         return;
+     }
+-
+-    painter->setPen( Qt::NoPen );
+-    painter->setBrush( Qt::black );
+-    painter->setClipRect( rect_ );
+-
++    // Kooch: a white grip that looks like something to take hold of.
++    painter->setClipping( false );
+     painter->setRenderHint( QPainter::Antialiasing, true );
+-
+-    qreal h = VIEW_HEIGHT;  // Put the arrow in the center regardless of inner box height
+-    int scaleFactor = qRound( height() / static_cast< qreal >( VIEW_HEIGHT ) );
+-    QList< QPair< qreal, qreal > > arrow_offsets
+-        = { qMakePair( 0, h / 2 - 1 ), qMakePair( 4, h / 2 - 1 ), qMakePair( 4, h / 2 - 3 ), qMakePair( 8, h / 2 ),
+-            qMakePair( 4, h / 2 + 3 ), qMakePair( 4, h / 2 + 1 ), qMakePair( 0, h / 2 + 1 ) };
+-    for ( int i = 0; i < arrow_offsets.count(); ++i )
+-    {
+-        arrow_offsets[ i ] = qMakePair( arrow_offsets[ i ].first * scaleFactor,
+-                                        ( arrow_offsets[ i ].second - h / 2 ) * scaleFactor + h / 2 );
+-    }
+-
+-    auto p1 = arrow_offsets[ 0 ];
+-    if ( m_itemToResize.size > m_itemMinSize )
+-    {
+-        auto arrow = QPainterPath( QPointF( x + -1 * p1.first, p1.second ) );
+-        for ( auto p : arrow_offsets )
+-        {
+-            arrow.lineTo( x + -1 * p.first + 1, p.second );
+-        }
+-        painter->drawPath( arrow );
+-    }
+-
+-    if ( m_itemToResize.size < m_itemMaxSize )
++    const QRectF grip( x - 9, rect_.y(), 16, rect_.height() );
++    painter->setPen( Qt::NoPen );
++    painter->setBrush( Qt::white );
++    painter->drawRoundedRect( grip, 7, 7 );
++    painter->setPen( QPen( QColor( "#1c2340" ), 2, Qt::SolidLine, Qt::RoundCap ) );
++    const qreal cy = grip.center().y();
++    for ( qreal dx : { -2.5, 2.5 } )
+     {
+-        auto arrow = QPainterPath( QPointF( x + p1.first, p1.second ) );
+-        for ( auto p : arrow_offsets )
+-        {
+-            arrow.lineTo( x + p.first, p.second );
+-        }
+-        painter->drawPath( arrow );
++        painter->drawLine( QPointF( grip.center().x() + dx, cy - 6 ), QPointF( grip.center().x() + dx, cy + 6 ) );
+     }
+-
+-    painter->setRenderHint( QPainter::Antialiasing, false );
+-    painter->setPen( Qt::black );
+-    painter->drawLine( x, 0, x, int( h ) - 1 );
+ }
+ 
+ void

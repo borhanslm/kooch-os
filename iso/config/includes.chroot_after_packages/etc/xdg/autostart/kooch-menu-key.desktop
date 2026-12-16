@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows key
-Name[fa]=کلید ویندوز
-Comment=A tap on the Windows key opens the menu (as Alt+F1); held down, it stays free for the window shortcuts
-Exec=xcape -e "Super_L=Alt_L|F1;Super_R=Alt_L|F1"
-NoDisplay=true

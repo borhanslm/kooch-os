@@ -1,5 +1,6 @@
 // A test machine that stays up, for trying changes without building a new ISO.
 //   node vm.mjs start [iso] [memoryMB] [fa|en] | ask "<command as root>" | user "<command in the desktop session>" | key <qemu key>... | type <text> | shot <name> | stop
+// drag <x1> <y1> <x2> <y2> moves with the button held.
 // click <x> <y> uses screen pixels of the last screenshot (1280x800).
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
@@ -39,7 +40,7 @@ function ask(cmd, seconds = 60) {
   });
 }
 const session = (cmd) => `echo ${Buffer.from(cmd).toString('base64')} | base64 -d > /run/ku.sh; chmod 644 /run/ku.sh
-tr '\\0' '\\n' < /proc/$(pgrep -u kooch -x xfce4-session | head -1)/environ | grep -E '^(LANG|LANGUAGE|LC_[A-Z]*|DISPLAY|XAUTHORITY|HOME|USER|PATH|XDG_[A-Z_]*|DBUS_SESSION_BUS_ADDRESS)=' > /run/ku.env
+tr '\\0' '\\n' < /proc/$(pgrep -u kooch -x plasmashell | head -1)/environ | grep -E '^(LANG|LANGUAGE|LC_[A-Z]*|DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|QT_[A-Z_]*|KDE_[A-Z_]*|HOME|USER|PATH|XDG_[A-Z_]*|DBUS_SESSION_BUS_ADDRESS)=' > /run/ku.env
 mapfile -t vars < /run/ku.env
 cd /home/kooch && runuser -u kooch -- env "\${vars[@]}" bash /run/ku.sh`;
 
@@ -76,17 +77,32 @@ const click = ([x, y]) => new Promise((resolve, reject) => {
   });
 });
 
-async function start([iso = `${OUT}/kooch-0.5-amd64.iso`, memory = '2048', lang = 'fa']) {
+const drag = (args) => new Promise((resolve, reject) => {
+  const [x1, y1, x2, y2] = args.map(Number);
+  const s = connect(`${RUN}/qmp`);
+  const at = (x, y) => [['x', x, 1280], ['y', y, 800]].map(([axis, v, max]) => ({ type: 'abs', data: { axis, value: Math.round(v / max * 32767) } }));
+  const send = async (events) => { s.write(`${JSON.stringify({ execute: 'input-send-event', arguments: { events } })}\n`); await pause(0.06); };
+  s.on('error', reject); s.resume();
+  s.on('connect', async () => {
+    s.write('{"execute":"qmp_capabilities"}\n'); await pause(0.2);
+    await send(at(x1, y1)); await pause(0.4); await send([{ type: 'btn', data: { button: 'left', down: true } }]); await pause(0.2);
+    for (let i = 1; i <= 12; i++) await send(at(x1 + (x2 - x1) * i / 12, y1 + (y2 - y1) * i / 12));
+    await send([{ type: 'btn', data: { button: 'left', down: false } }]); await pause(0.2);
+    s.end(); resolve();
+  });
+});
+
+async function start([iso = `${OUT}/kooch-0.6-amd64.iso`, memory = '4096', lang = 'fa']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
   sh(`modprobe kvm_intel; xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
   const append = `boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=${lang === 'fa' ? 'fa_IR' : 'en_US'}.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran systemd.debug_shell=ttyS0`;
   const direct = process.env.UEFI ? ['-boot', 'd'] : [];
   launch([...common(memory), '-cdrom', iso, '-kernel', sh(`ls ${RUN}/live/vmlinuz*`).trim(), '-initrd', sh(`ls ${RUN}/live/initrd*`).trim(), '-append', append, ...direct]);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     await pause(3);
     try {
-      if ((await ask('pgrep -x xfce4-panel || echo no', 5)).trim() !== 'no') {
+      if ((await ask('pgrep -x plasmashell || echo no', 5)).trim() !== 'no') {
         await ask('stty -echo cols 200; modprobe 9pnet_virtio; mkdir -p /mnt/share; mount -t 9p -o trans=virtio,version=9p2000.L share /mnt/share', 15);
         return console.log(`desktop up after about ${(i + 1) * 3}s`);
       }
@@ -103,7 +119,7 @@ async function shot(name) {
 }
 
 const actions = {
-  start, boot, click, shot: ([n]) => shot(n),
+  start, boot, click, drag, shot: ([n]) => shot(n),
   ask: async ([c]) => console.log(await ask(c)),
   user: async ([c]) => console.log(await ask(session(c))),
   key: async (keys) => { for (const k of keys) { await monitor(`sendkey ${k}`); await pause(0.15); } },
