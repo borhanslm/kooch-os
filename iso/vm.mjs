@@ -58,6 +58,7 @@ const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35
   '-nic', process.env.OFFLINE ? 'none' : 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
   '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
 function launch(args) {
+  sh('modprobe kvm_intel 2>/dev/null || modprobe kvm_amd');
   const log = openSync(`${RUN}/log`, 'a');
   spawn('qemu-system-x86_64', args, { detached: true, stdio: ['ignore', log, log] }).unref();
 }
@@ -98,7 +99,7 @@ const drag = (args) => new Promise((resolve, reject) => {
 async function start([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096', lang = 'fa']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
-  sh(`modprobe kvm_intel; xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
+  sh(`xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
   const append = `boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=${lang === 'fa' ? 'fa_IR' : 'en_US'}.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran systemd.debug_shell=ttyS0 ${process.env.APPEND || ''}`;
   const direct = process.env.UEFI ? ['-boot', 'd'] : [];
   launch([...common(memory), '-cdrom', iso, '-kernel', sh(`ls ${RUN}/live/vmlinuz*`).trim(), '-initrd', sh(`ls ${RUN}/live/initrd*`).trim(), '-append', append, ...direct]);

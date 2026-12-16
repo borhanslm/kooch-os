@@ -1,10 +1,21 @@
 #!/bin/sh
 # Runs before the sign-in screen. The modern desktop (Wayland) needs a driver for the graphics card. When there is none,
-# because the card is too new or because "Safe graphics" was chosen, the same desktop starts the older way (X11).
-conf=/etc/lightdm/lightdm.conf.d/95-kooch-no-driver.conf
+# because the card is too new or because "Safe graphics" was chosen, the same desktop starts the older way (X11) on the
+# plain picture that the firmware left behind.
+desk=/etc/lightdm/lightdm.conf.d/95-kooch-no-driver.conf
+screen=/etc/X11/xorg.conf.d/95-kooch-no-driver.conf
 udevadm settle --timeout=10
-if ls /dev/dri/card* >/dev/null 2>&1; then
-  rm -f $conf
-else
-  printf '[Seat:*]\nuser-session=plasmax11\nautologin-session=plasmax11\n' > $conf
-fi
+rm -f $desk $screen
+ls /dev/dri/card* >/dev/null 2>&1 && exit 0
+
+printf '[Seat:*]\nuser-session=plasmax11\nautologin-session=plasmax11\n' > $desk
+[ -e /dev/fb0 ] || exit 0
+# Named on purpose: left to itself, the display server first tries a driver made for the card and may stop there.
+for d in /sys/bus/pci/devices/*; do
+  [ "$(cat "$d/boot_vga" 2>/dev/null)" = 1 ] || continue
+  a=${d##*/}; bus=${a#*:}; dev=${bus#*:}; bus=${bus%%:*}; fn=${dev#*.}; dev=${dev%.*}
+  place="  BusID \"PCI:$((0x$bus)):$((0x$dev)):$fn\""
+  break
+done
+mkdir -p /etc/X11/xorg.conf.d
+printf 'Section "Device"\n  Identifier "firmware picture"\n  Driver "fbdev"\n  Option "fbdev" "/dev/fb0"\n%s\nEndSection\n' "${place:-}" > $screen
