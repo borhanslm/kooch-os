@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.kooch.day",
+    "Name": "Kooch Day",
+    "Name[fa]": "روز کوچ",
+    "Description": "KoochOS look, light",
+    "License": "GPLv3+",
+    "Version": "1.0",
+    "Category": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

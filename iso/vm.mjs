@@ -12,7 +12,7 @@ import { mkdirSync, openSync, rmSync } from 'node:fs';
 
 const OUT = process.env.OUT || '/mnt/f/kooch/out';
 const SHARE = process.env.SHARE || '/srv/kooch/share';
-const RUN = '/tmp/kooch-vm';
+const RUN = process.env.RUN || '/tmp/kooch-vm'; // another folder is another machine
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const sh = (c) => execFileSync('bash', ['-c', c], { encoding: 'utf8' });
 const [action, ...args] = process.argv.slice(2);

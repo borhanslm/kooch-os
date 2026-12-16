@@ -1,0 +1,2 @@
+# Only while the image is built: packages are not written to the disk one by one. Removed at the end.
+force-unsafe-io

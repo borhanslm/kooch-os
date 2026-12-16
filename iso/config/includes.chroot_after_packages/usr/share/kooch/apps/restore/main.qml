@@ -45,8 +45,8 @@ QQC.ApplicationWindow {
             Pill { visible: !win.done && restore.inside !== ""; main: true; enabled: restore.busy === ""; text: win.t("همین را نگه دار", "Keep this one"); onClicked: restore.do("back", restore.inside) }
             Pill { visible: !win.done && restore.inside !== ""; text: win.t("برگرد به سیستم قبلی", "Return to the previous system"); onClicked: restore.restart() }
         }
-        Rectangle { visible: win.problem !== ""; Layout.fillWidth: true; implicitHeight: bad.implicitHeight + win.u; radius: 12; color: "#5b2b38"
-            T { id: bad; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 0.8 } color: "white"; text: win.problem } }
+        Rectangle { visible: win.problem !== ""; Layout.fillWidth: true; implicitHeight: bad.implicitHeight + win.u; radius: 12; color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.negativeTextColor, 0.28))
+            T { id: bad; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 0.8 } color: win.ink; text: win.problem } }
 
         RowLayout {
             visible: restore.possible && !win.done && restore.inside === ""

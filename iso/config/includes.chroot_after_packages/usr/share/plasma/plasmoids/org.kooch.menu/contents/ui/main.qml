@@ -8,6 +8,7 @@ import org.kde.plasma.private.kicker as Kicker
 import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigamiaddons.components as KirigamiComponents
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmoidItem {
     id: root
@@ -51,6 +52,8 @@ PlasmoidItem {
     }
     Kicker.RunnerModel { id: runners; appletInterface: root; favoritesModel: appsModel.favoritesModel; mergeResults: true }
     KCoreAddons.KUser { id: user }
+    P5Support.DataSource { id: shell; engine: "executable"; onNewData: source => disconnectSource(source) }
+    readonly property bool night: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     Component.onCompleted: appsModel.refresh()
 
     compactRepresentation: MouseArea {
@@ -222,6 +225,12 @@ PlasmoidItem {
                 spacing: Kirigami.Units.smallSpacing
                 KirigamiComponents.Avatar { source: user.faceIconUrl; name: user.fullName || user.loginName; implicitWidth: Kirigami.Units.gridUnit * 1.9; implicitHeight: implicitWidth }
                 PC.Label { Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; horizontalAlignment: Text.AlignLeft; text: user.fullName || user.loginName; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                PC.ToolButton {
+                    icon.name: root.night ? "weather-clear-symbolic" : "weather-clear-night-symbolic"
+                    Accessible.name: root.night ? root.t("رنگ روشن", "Light look") : root.t("رنگ تیره", "Dark look")
+                    PC.ToolTip.text: Accessible.name; PC.ToolTip.visible: hovered; PC.ToolTip.delay: 400
+                    onClicked: shell.connectSource("kooch-look " + (root.night ? "day" : "night"))
+                }
                 Repeater {
                     model: [
                         { id: "lock-screen", icon: "system-lock-screen-symbolic", text: root.t("قفل", "Lock") },

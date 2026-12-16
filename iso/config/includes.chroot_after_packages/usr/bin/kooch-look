@@ -1,0 +1,15 @@
+#!/bin/sh
+# kooch-look day|night|toggle   the light and the dark look of the desktop. A picture of the user's own stays where it is.
+now=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)
+want=$1
+[ "$want" = toggle ] && { [ "$now" = KoochDay ] && want=night || want=day; }
+case $want in
+  day) look=org.kooch.day; picture=KoochDay ;;
+  night) look=org.kooch.dawn; picture=KoochDawn ;;
+  *) sed -n 2p "$0"; exit 1 ;;
+esac
+# An accent colour left over from the other look would mix the two.
+kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete
+plasma-apply-lookandfeel --apply $look
+rc=${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc
+if ! grep '^Image=' "$rc" 2>/dev/null | grep -qv '/Kooch\(Dawn\|Day\)'; then plasma-apply-wallpaperimage /usr/share/wallpapers/$picture/; fi

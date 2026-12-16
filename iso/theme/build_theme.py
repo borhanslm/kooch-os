@@ -228,7 +228,7 @@ for key, (glyph, colours, names) in MORE.items():
 
 
 def line_icon(paths, fill=False):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f2f3fb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="ColorScheme-Text" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><style type="text/css" id="current-color-scheme">.ColorScheme-Text {{ color:#f2f3fb; }}</style>{paths}</svg>')
 
 
 # Tray icons: thin white lines that match the top bar
@@ -263,7 +263,7 @@ for n in ('install-debian', 'calamares'):
 for key, names in PLACES.items():
     for n in names:
         (icons / 'scalable/places' / f'{n}.svg').write_text(folder(key))
-(icons / 'index.theme').write_text('[Icon Theme]\nName=Kooch\nComment=KoochOS icons\nInherits=breeze-dark,breeze,hicolor\nDirectories=scalable/apps,scalable/places,scalable/status\n\n'
+(icons / 'index.theme').write_text('[Icon Theme]\nName=Kooch\nComment=KoochOS icons\nInherits=breeze-dark,breeze,hicolor\nFollowsColorScheme=true\nDirectories=scalable/apps,scalable/places,scalable/status\n\n'
                                    '[scalable/apps]\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Applications\n\n[scalable/places]\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Places\n\n[scalable/status]\nSize=24\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Status\n')
 
 # ---- Boot menu picture ----

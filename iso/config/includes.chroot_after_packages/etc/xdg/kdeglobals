@@ -1,5 +1,7 @@
 [KDE]
 LookAndFeelPackage=org.kooch.dawn
+DefaultLightLookAndFeel=org.kooch.day
+DefaultDarkLookAndFeel=org.kooch.dawn
 AnimationDurationFactor=0.75
 
 [General]

@@ -116,8 +116,8 @@ QQC.ApplicationWindow {
                     model: { win.fresh; return win.page === "swap" && store.count > 0 ? store.swap(win.query) : [] }
                     QQC.ScrollBar.vertical: QQC.ScrollBar {}
                     readonly property var fits: ({
-                        same: [win.t("خودش هست", "The same program"), "#7ed9a4"], builtin: [win.t("از قبل نصب است", "Already installed"), "#7ed9a4"], good: [win.t("جایگزین خوب", "Good replacement"), "#7ed9a4"],
-                        web: [win.t("نسخه‌ی وب", "Web version"), "#ffd180"], partial: [win.t("تا حدی", "Partly"), "#ffd180"], weak: [win.t("ضعیف", "Weak"), "#ff9c94"], none: [win.t("ندارد یا لازم نیست", "None, or not needed"), "#b9c0de"] })
+                        same: [win.t("خودش هست", "The same program"), Kirigami.Theme.positiveTextColor], builtin: [win.t("از قبل نصب است", "Already installed"), Kirigami.Theme.positiveTextColor], good: [win.t("جایگزین خوب", "Good replacement"), Kirigami.Theme.positiveTextColor],
+                        web: [win.t("نسخه‌ی وب", "Web version"), Kirigami.Theme.neutralTextColor], partial: [win.t("تا حدی", "Partly"), Kirigami.Theme.neutralTextColor], weak: [win.t("ضعیف", "Weak"), Kirigami.Theme.negativeTextColor], none: [win.t("ندارد یا لازم نیست", "None, or not needed"), Kirigami.Theme.disabledTextColor] })
                     delegate: Rectangle {
                         id: swap
                         required property var modelData
@@ -190,7 +190,7 @@ QQC.ApplicationWindow {
                             RowLayout { anchors { fill: parent; leftMargin: win.u * 0.8; rightMargin: win.u * 0.8 }
                                 Text { text: line.modelData.name; color: win.ink; font.weight: Font.DemiBold; font.pixelSize: win.u * 0.8 }
                                 T { text: line.modelData.summary; maximumLineCount: 1; opacity: 0.65; font.pixelSize: win.u * 0.72 }
-                                Text { visible: line.modelData.security; text: win.t("امنیتی", "Security"); color: "#ffd180"; font.pixelSize: win.u * 0.72; font.weight: Font.Bold }
+                                Text { visible: line.modelData.security; text: win.t("امنیتی", "Security"); color: Kirigami.Theme.neutralTextColor; font.pixelSize: win.u * 0.72; font.weight: Font.Bold }
                                 Text { text: line.modelData.version; color: win.ink; opacity: 0.65; font.pixelSize: win.u * 0.7; elide: Text.ElideRight; Layout.maximumWidth: win.u * 10 }
                             }
                         }
@@ -203,7 +203,7 @@ QQC.ApplicationWindow {
                     T { font.pixelSize: win.u * 1.15; font.weight: Font.Bold
                         text: win.query !== "" ? win.t("نتیجه‌ی جست‌وجوی «" + win.query + "»", "Results for “" + win.query + "”") : win.page === "home" ? win.t("پرطرفدارها", "Popular") : win.page === "mine" ? win.t("روی این کامپیوتر", "On this computer")
                             : (win.groupList.find(g => g.id === win.page) || { name: "" }).name }
-                    T { visible: store.state === "offline"; color: "#ffd180"; font.pixelSize: win.u * 0.8; text: win.t("به Flathub وصل نشد؛ فعلاً برنامه‌های دبیان نشان داده می‌شوند.", "Flathub could not be reached; Debian programs are shown.") }
+                    T { visible: store.state === "offline"; color: Kirigami.Theme.neutralTextColor; font.pixelSize: win.u * 0.8; text: win.t("به Flathub وصل نشد؛ فعلاً برنامه‌های دبیان نشان داده می‌شوند.", "Flathub could not be reached; Debian programs are shown.") }
                     GridView {
                         id: grid
                         Layout.fillWidth: true; Layout.fillHeight: true; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -227,9 +227,9 @@ QQC.ApplicationWindow {
         property string kind; property alias text: noteText.text; property bool open: false
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: open ? win.u * 1.2 : -height }
         width: Math.min(parent.width - win.u * 4, noteText.implicitWidth + win.u * 2); height: noteText.implicitHeight + win.u; radius: 14
-        color: kind === "bad" ? "#5b2b38" : "#234b45"
+        color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(kind === "bad" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.positiveTextColor, 0.28))
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Text { id: noteText; anchors { fill: parent; margins: win.u * 0.5 } horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "white"; font.pixelSize: win.u * 0.85; wrapMode: Text.Wrap }
+        Text { id: noteText; anchors { fill: parent; margins: win.u * 0.5 } horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: win.ink; font.pixelSize: win.u * 0.85; wrapMode: Text.Wrap }
         Timer { id: hide; interval: 7000; onTriggered: note.open = false }
         MouseArea { anchors.fill: parent; onClicked: note.open = false }
     }
@@ -311,7 +311,7 @@ QQC.ApplicationWindow {
         readonly property bool sure: app.source === "debian" || !!app.verified
         spacing: 5
         Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: label.color }
-        Text { id: label; text: trust.app.source === "debian" ? win.t("مخزن رسمی دبیان", "Debian") : trust.app.verified ? win.t("تأییدشده‌ی سازنده", "Verified maker") : win.t("بسته‌بندی دیگران", "Packaged by others"); color: trust.sure ? "#7ed9a4" : "#ffd180"; font.pixelSize: win.u * 0.68 }
+        Text { id: label; text: trust.app.source === "debian" ? win.t("مخزن رسمی دبیان", "Debian") : trust.app.verified ? win.t("تأییدشده‌ی سازنده", "Verified maker") : win.t("بسته‌بندی دیگران", "Packaged by others"); color: trust.sure ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor; font.pixelSize: win.u * 0.68 }
     }
     component AppRow: Rectangle {
         id: row
@@ -374,7 +374,7 @@ QQC.ApplicationWindow {
                     T { visible: det.perms !== null && det.perms.length === 0; text: win.t("دسترسی خاصی نمی‌خواهد.", "It asks for nothing special."); opacity: 0.7 }
                     Repeater { model: det.perms || []
                         RowLayout { id: perm; required property var modelData; spacing: win.u * 0.4
-                            Rectangle { implicitWidth: 9; implicitHeight: 9; radius: 5; color: ["#7ed9a4", "#ffd180", "#ff9c94"][perm.modelData.level] }
+                            Rectangle { implicitWidth: 9; implicitHeight: 9; radius: 5; color: [Kirigami.Theme.positiveTextColor, Kirigami.Theme.neutralTextColor, Kirigami.Theme.negativeTextColor][perm.modelData.level] }
                             T { text: perm.modelData.text } } }
                 }
             }

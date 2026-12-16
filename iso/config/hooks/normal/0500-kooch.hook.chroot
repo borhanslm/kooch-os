@@ -30,14 +30,16 @@ printf 'KoochOS 0.7 \\n \\l\n\n' > /etc/issue
 wall=/usr/share/backgrounds/kooch/dawn.jpg
 test -s $wall
 size=$(python3 -c "import gi; gi.require_version('GdkPixbuf', '2.0'); from gi.repository import GdkPixbuf as G; i = G.Pixbuf.get_file_info('$wall'); print(f'{i[1]}x{i[2]}')")
-mkdir -p /usr/share/wallpapers/KoochDawn/contents/images
-ln -sf $wall /usr/share/wallpapers/KoochDawn/contents/images/$size.jpg
+for p in Dawn:dawn Day:day; do
+  mkdir -p /usr/share/wallpapers/Kooch${p%:*}/contents/images
+  ln -sf /usr/share/backgrounds/kooch/${p#*:}.jpg /usr/share/wallpapers/Kooch${p%:*}/contents/images/$size.jpg
+done
 mkdir -p /usr/share/images/desktop-base
 ln -sf $wall /usr/share/images/desktop-base/default
 
 # Our look must be complete, or the build stops here.
 for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/icons/Kooch/index.theme \
-  /usr/share/color-schemes/KoochDawn.colors /usr/share/plasma/look-and-feel/org.kooch.dawn/contents/layouts/org.kde.plasma.desktop-layout.js \
+  /usr/share/color-schemes/KoochDawn.colors /usr/share/color-schemes/KoochDay.colors /usr/share/backgrounds/kooch/day.jpg /usr/share/plasma/look-and-feel/org.kooch.dawn/contents/layouts/org.kde.plasma.desktop-layout.js \
   /usr/share/plasma/plasmoids/org.kooch.{menu,clock}/contents/ui/main.qml; do
   test -s "$f"
 done
@@ -92,6 +94,8 @@ python3 -c "import cairo, gi; gi.require_version('Gtk', '3.0'); gi.require_versi
 python3 -m py_compile /usr/bin/kooch-greeter && rm -rf /usr/bin/__pycache__
 
 glib-compile-schemas /usr/share/glib-2.0/schemas
+# The office reads only this folder; Debian links its own file in the same way.
+ln -sf /etc/libreoffice/registry/kooch.xcd /usr/lib/libreoffice/share/registry/kooch.xcd
 # The password store opens with the log-in password, so nobody meets its set-up window.
 for k in auth:'-auth optional pam_kwallet5.so' session:'-session optional pam_kwallet5.so auto_start'; do
   sed -i "/^-${k%%:*} *optional *pam_gnome_keyring/a ${k#*:}" /etc/pam.d/lightdm
@@ -110,4 +114,5 @@ mkdir -p /usr/share/kooch/boot
 test $(ls /usr/share/kooch/boot/*.deb | wc -l) = 2
 test -s /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed && test -s /usr/lib/shim/shimx64.efi.signed
 
+rm -f /etc/dpkg/dpkg.cfg.d/kooch-build
 apt-get clean

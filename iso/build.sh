@@ -59,7 +59,7 @@ python3 -W ignore "$SRC/theme/build_theme.py" arc/usr/share/themes/Arc-Dark res 
 cd "$WORK/lb"
 mkdir -p $root/usr/share/backgrounds/kooch $root/usr/share/kooch/l10n
 cp -r "$T/out/usr" $root/
-cp "$SRC/theme/dawn.jpg" $root/usr/share/backgrounds/kooch/
+cp "$SRC/theme/dawn.jpg" "$SRC/theme/day.jpg" $root/usr/share/backgrounds/kooch/
 cp "$SRC"/l10n/*.py "$SRC"/l10n/*.txt $root/usr/share/kooch/l10n/
 cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
 cp "$T/out/select_c.png" "$T/vazir.pf2" config/bootloaders/grub-pc/live-theme/
