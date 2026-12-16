@@ -96,7 +96,7 @@ const drag = (args) => new Promise((resolve, reject) => {
   });
 });
 
-async function start([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096', lang = 'fa']) {
+async function start([iso = `${OUT}/kooch-0.8-amd64.iso`, memory = '4096', lang = 'fa']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
   sh(`xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
@@ -123,7 +123,7 @@ async function shot(name) {
 }
 
 // Starts the ISO as a real computer would: firmware, boot menu, kernel. No serial shell; only pictures, keys and clicks.
-async function plain([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096']) {
+async function plain([iso = `${OUT}/kooch-0.8-amd64.iso`, memory = '4096']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true });
   launch([...common(memory), '-cdrom', iso, '-boot', 'd']);
