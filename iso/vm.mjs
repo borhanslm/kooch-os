@@ -5,6 +5,8 @@
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // SECURE=1 turns Secure Boot on with Microsoft's keys (with UEFI=1). OFFLINE=1 takes the network away. "plain [iso] [memoryMB]" starts the ISO through its own boot menu.
 // SCREEN=1366x768 is another size of the screen (clicks then use its pixels).
+// CARD=virtio|vmware is another graphics card. Safe graphics with UEFI needs it: Debian's signed boot loader has a driver for
+// the standard pretend card inside, which gives the kernel a wrong picture. No real computer has that card.
 // APPEND adds kernel options to "start", for example nomodeset.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
 import { spawn, execFileSync } from 'node:child_process';
@@ -56,7 +58,7 @@ const firmware = () => {
   sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M${process.env.SECURE ? '.ms' : ''}.fd ${vars}`);
   return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M' + (process.env.SECURE ? '.ms' : '') + '.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
 };
-const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35', ...(process.env.SECURE ? ['-global', 'driver=cfi.pflash01,property=secure,value=on'] : []), '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', ...(process.env.SCREEN ? ['-vga', 'none', '-device', `VGA,edid=on,xres=${process.env.SCREEN.split('x')[0]},yres=${process.env.SCREEN.split('x')[1]}`] : ['-vga', 'std']), '-audiodev', 'none,id=snd', '-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35', ...(process.env.SECURE ? ['-global', 'driver=cfi.pflash01,property=secure,value=on'] : []), '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', ...(process.env.CARD ? ['-vga', process.env.CARD] : process.env.SCREEN ? ['-vga', 'none', '-device', `VGA,edid=on,xres=${process.env.SCREEN.split('x')[0]},yres=${process.env.SCREEN.split('x')[1]}`] : ['-vga', 'std']), '-audiodev', 'none,id=snd', '-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
   '-nic', process.env.OFFLINE ? 'none' : 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
   '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
 function launch(args) {
