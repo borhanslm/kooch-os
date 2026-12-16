@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
+import "../../../plasma/plasmoids/org.kooch.clock/contents/code/jalali.js" as J
 
 QQC.ApplicationWindow {
     id: win
@@ -13,6 +14,7 @@ QQC.ApplicationWindow {
     LayoutMirroring.childrenInherit: true
     function t(a, b) { return FA ? a : b }
     function num(n) { return FA ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n) }
+    function day(d) { if (!FA) return d.toLocaleDateString(Qt.locale(), Locale.LongFormat); const j = J.fromDate(d); return J.week[J.weekday(d)] + " " + J.fa(j.d) + " " + J.months[j.m - 1] + " " + J.fa(j.y) }
     readonly property int u: Kirigami.Units.gridUnit
     readonly property color ink: Kirigami.Theme.textColor
     readonly property color sun: Kirigami.Theme.highlightColor
@@ -25,7 +27,7 @@ QQC.ApplicationWindow {
         : updates.problem !== "" ? { level: 0, title: t("این بار نشد", "It did not work this time"), text: updates.problem }
         : updates.restartNeeded ? { level: 1, title: t("یک راه‌اندازی دوباره مانده", "One restart to go"), text: t("به‌روزرسانی نصب شده و بعد از راه‌اندازی دوباره کامل می‌شود. عجله‌ای نیست؛ اول کارتان را ذخیره کنید.", "The update is installed and takes effect after a restart. No hurry; save your work first.") }
         : updates.total > 0 ? { level: 1, title: t(num(updates.total) + " به‌روزرسانی آماده است", updates.total === 1 ? "1 update is ready" : updates.total + " updates are ready"), text: t("پیش از شروع، از سیستم یک نقطه‌ی برگشت گرفته می‌شود.", "A restore point of the system is taken before it starts.") }
-        : { level: 2, title: t("همه‌چیز به‌روز است", "Everything is up to date"), text: updates.last > 0 ? t("آخرین به‌روزرسانی: ", "Last update: ") + new Date(updates.last).toLocaleDateString(FA ? Qt.locale("fa_IR") : Qt.locale(), Locale.LongFormat) : t("نسخه‌ی کوچ: ", "KoochOS version: ") + num(updates.version) }
+        : { level: 2, title: t("همه‌چیز به‌روز است", "Everything is up to date"), text: updates.last > 0 ? t("آخرین به‌روزرسانی: ", "Last update: ") + day(new Date(updates.last)) : t("نسخه‌ی کوچ: ", "KoochOS version: ") + num(updates.version) }
     Connections { target: updates; function onMessage(kind, text) { note.show(text) } }
 
     Flickable {
