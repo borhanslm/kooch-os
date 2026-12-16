@@ -252,6 +252,8 @@ bin_svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBo
 (icons / 'scalable/places').mkdir(parents=True, exist_ok=True)
 (icons / 'scalable/places/user-trash.svg').write_text(bin_svg % '<path d="M26 28v20M38 28v20" stroke="#4a5380" stroke-width="3.500" stroke-linecap="round"/>')
 (icons / 'scalable/places/user-trash-full.svg').write_text(bin_svg % '<path d="M24 38h16M24 46h16" stroke="#4a5380" stroke-width="3.500" stroke-linecap="round"/>')
+# The log-in picture is clipped to a circle, so it is drawn edge to edge.
+(icons / 'scalable/apps/avatar-default.svg').write_text(tile('user').replace('x="3" y="3" width="58" height="58" rx="15"', 'width="64" height="64"'))
 APP['install'] = ('down', '#ffb98a', '#d9694f')
 for n in ('install-debian', 'calamares'):
     (icons / 'scalable/apps' / f'{n}.svg').write_text(tile('install'))

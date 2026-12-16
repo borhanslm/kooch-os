@@ -25,10 +25,7 @@ XfdesktopIconView.view:selected, XfdesktopIconView.view:active { background-colo
 /* Log-in screen */
 #login_window { background-color: #1c2340; border: 1px solid #3a4370; border-radius: 14px; padding: 10px; }
 #login_window entry { min-height: 38px; }
-#login_button { background-image: none; background-color: #ffc49a; color: #231d38; font-weight: bold; min-height: 38px; }
-#login_button label { color: #231d38; }
 #panel_window { background-color: #151b34; color: #f2f3fb; }
-#login_button:disabled, #login_button:disabled label { background-color: #3a4370; color: #d5d9ee; }
 
 /* Modern windows: title and tools in one bar, rounded, no boxes inside boxes */
 decoration { border-radius: 14px; box-shadow: 0 10px 30px 4px rgba(6, 9, 26, .5), 0 0 0 1px #3a4370; margin: 14px; }
@@ -50,3 +47,15 @@ scrollbar slider { background-color: #46507f; border-radius: 8px; min-width: 6px
 .thunar statusbar, .thunar .statusbar { background: #1c2340; color: #aeb5d6; border: 0; }
 .thunar .path-bar button { background: none; border: 0; }
 menu, .menu, .context-menu, popover.background { background-color: #222a4c; border: 1px solid #3a4370; border-radius: 12px; }
+
+/* One calm selection colour everywhere, like the design */
+window treeview.view:selected, window treeview.view:selected:focus, window treeview.view:selected:backdrop,
+window .sidebar .view:selected, window .sidebar .view:selected:focus, window iconview.view:selected, window iconview.view:selected:focus,
+window list row:selected, window list row:selected:focus { background-color: #3a3658; background-image: none; color: #ffffff; border-radius: 9px; }
+window list row:selected label { color: #ffffff; }
+headerbar button.titlebutton.close, headerbar button.titlebutton.maximize, headerbar button.titlebutton.minimize, .titlebar button.titlebutton.close, .titlebar button.titlebutton.maximize, .titlebar button.titlebutton.minimize { background-image: none; background-color: transparent; color: #d5d9ee; min-width: 30px; min-height: 30px; padding: 0; border-radius: 9px; }
+headerbar button.titlebutton.close:backdrop, headerbar button.titlebutton.maximize:backdrop, headerbar button.titlebutton.minimize:backdrop, .titlebar button.titlebutton.close:backdrop, .titlebar button.titlebutton.maximize:backdrop, .titlebar button.titlebutton.minimize:backdrop { background-image: none; background-color: transparent; color: #7680ad; }
+headerbar button.titlebutton.close:hover, headerbar button.titlebutton.maximize:hover, headerbar button.titlebutton.minimize:hover, .titlebar button.titlebutton.close:hover, .titlebar button.titlebutton.maximize:hover, .titlebar button.titlebutton.minimize:hover { background-image: none; background-color: #2a3258; color: #ffffff; }
+headerbar button.titlebutton.close:active, headerbar button.titlebutton.maximize:active, headerbar button.titlebutton.minimize:active, .titlebar button.titlebutton.close:active, .titlebar button.titlebutton.maximize:active, .titlebar button.titlebutton.minimize:active { background-image: none; background-color: #3a4370; color: #ffffff; }
+headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover { background-color: #c8434f; }
+.thunar scrolledwindow.sidebar treeview.view:selected, .thunar scrolledwindow.sidebar treeview.view:active { background: #3a3658; color: #ffc49a; border-radius: 9px; }

@@ -112,7 +112,7 @@ def label(text, *classes, **props):
 
 class Menu(Gtk.Window):
     def __init__(self, app):
-        super().__init__(application=app, title='Kooch', name='kooch-menu', decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True, type_hint=Gdk.WindowTypeHint.DIALOG)
+        super().__init__(application=app, title='Kooch', name='kooch-menu', decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True, type_hint=Gdk.WindowTypeHint.UTILITY)  # UTILITY keeps it out of the dock
         self.set_keep_above(True)
         self.stick()
         self.query_id = 0
@@ -183,7 +183,7 @@ class Menu(Gtk.Window):
 
     # ---- applications ----
     def load_apps(self):
-        self.apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()), key=lambda a: locale.strxfrm(a.get_display_name()))
+        self.apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()), key=lambda a: locale.strxfrm(a.get_name()))
         self.by_id = {(a.get_id() or '').removesuffix('.desktop'): a for a in self.apps}
         try:
             self.pins = [p for p in json.loads(CONFIG.read_text())['pinned'] if isinstance(p, str)]
@@ -197,10 +197,10 @@ class Menu(Gtk.Window):
         for c in flow.get_children():
             c.destroy()
         for a in apps:
-            b = Gtk.Button(tooltip_text=a.get_description())
+            b = Gtk.Button()
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             v.pack_start(Gtk.Image(gicon=a.get_icon() or Gio.ThemedIcon.new('application-x-executable'), pixel_size=52), False, False, 0)
-            v.pack_start(label(a.get_display_name(), ellipsize=Pango.EllipsizeMode.END, max_width_chars=13, justify=Gtk.Justification.CENTER), False, False, 0)
+            v.pack_start(label(a.get_name(), ellipsize=Pango.EllipsizeMode.END, max_width_chars=13, justify=Gtk.Justification.CENTER), False, False, 0)
             b.add(v)
             b.connect('clicked', lambda _b, x=a: self.run(lambda: self.launch(x)))
             b.connect('button-press-event', self.on_app_menu, a)
@@ -253,13 +253,14 @@ class Menu(Gtk.Window):
             self.add_row(Gio.ThemedIcon.new('accessories-calculator'), f'= {answer}', T['copy'], T['calc'], copy)
         hits = []
         for a in self.apps:
-            name = fold(a.get_display_name())
-            other = fold(' '.join(filter(None, [a.get_name(), a.get_id(), a.get_description(), a.get_string('GenericName') or '', *a.get_keywords()])))
-            rank = 0 if name.startswith(q) else 1 if q in name else 2 if any(w.startswith(q) for w in other.split()) else None
+            name, english = fold(a.get_name()), fold(a.get_string('Name') or '')
+            other = fold(' '.join(filter(None, [a.get_id(), a.get_description(), a.get_string('GenericName') or '', *a.get_keywords()])))
+            rank = 0 if name.startswith(q) or english.startswith(q) else 1 if q in name or q in english else 2 if any(w.startswith(q) for w in other.split()) else None
             if rank is not None:
-                hits.append((rank, name, a))
-        for _, _, a in sorted(hits, key=lambda h: h[:2])[:5]:
-            self.add_row(a.get_icon(), a.get_display_name(), a.get_description() or '', T['apps'], lambda x=a: self.launch(x))
+                key = (a.get_id() or '').removesuffix('.desktop')
+                hits.append((rank, key not in self.pins, len(name), name, a))  # pinned ones first, then the shortest name
+        for *_, a in sorted(hits, key=lambda h: h[:4])[:5]:
+            self.add_row(a.get_icon(), a.get_name(), a.get_description() or '', T['apps'], lambda x=a: self.launch(x))
         self.finish_rows()
         self.stack.set_visible_child_name('results')
         if len(q) >= 2:

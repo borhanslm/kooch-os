@@ -6,7 +6,7 @@ import { mkdirSync, existsSync } from 'node:fs';
 
 const [memory = '2048', cpus = '2', lang = 'fa'] = process.argv.slice(2);
 const OUT = process.env.OUT || '/mnt/f/kooch/out';
-const ISO = `${OUT}/kooch-0.3-amd64.iso`;
+const ISO = `${OUT}/kooch-0.4-amd64.iso`;
 const SHOTS = `${OUT}/shots`;
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 mkdirSync(SHOTS, { recursive: true });

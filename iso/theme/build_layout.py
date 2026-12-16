@@ -60,10 +60,10 @@ for d in ('rtl', 'ltr'):
     (base / 'panel/genmon-13.rc').write_text(f'Command=/usr/bin/kooch-clock\nUseLabel=0\nText=\nUpdatePeriod=15000\nFont={"Vazirmatn" if rtl else "Inter"} Medium 10\n')
 
     font = 'Vazirmatn' if rtl else 'Inter'
-    general = prop('theme', 'Kooch-Dawn') + prop('title_font', f'{font} Semi-Bold 10') + prop('title_alignment', 'center') + prop('button_layout', 'CMH|O' if rtl else 'O|HMC') + prop('use_compositing', True) + prop('show_frame_shadow', True) + prop('show_popup_shadow', True) + prop('workspace_count', 1) + prop('tile_on_move', True) + prop('snap_to_border', True) + prop('wrap_windows', False) + prop('show_dock_shadow', False)
+    general = prop('theme', 'Kooch-Dawn') + prop('title_font', f'{font} Semi-Bold 10') + prop('title_alignment', 'center') + prop('button_layout', 'CMH|O' if rtl else 'O|HMC') + prop('use_compositing', True) + prop('vblank_mode', 'off') + prop('show_frame_shadow', True) + prop('show_popup_shadow', True) + prop('workspace_count', 1) + prop('tile_on_move', True) + prop('snap_to_border', True) + prop('wrap_windows', False) + prop('show_dock_shadow', False)
     (ch / 'xfwm4.xml').write_text(f'{HEAD}<channel name="xfwm4" version="1.0">\n{prop("general", None, general)}</channel>\n')
     xs = prop('Net', None, prop('ThemeName', 'Kooch-Dawn') + prop('IconThemeName', 'Kooch') + prop('EnableEventSounds', False)) + prop('Xft', None, prop('Antialias', 1) + prop('HintStyle', 'hintslight') + prop('RGBA', 'rgb')) \
-        + prop('Gtk', None, prop('FontName', f'{font} 10') + prop('MonospaceFontName', 'DejaVu Sans Mono 10') + prop('DecorationLayout', 'menu:minimize,maximize,close'))
+        + prop('Gtk', None, prop('FontName', f'{font} 10') + prop('MonospaceFontName', 'DejaVu Sans Mono 10') + prop('DecorationLayout', 'close,maximize,minimize:menu' if rtl else 'menu:minimize,maximize,close'))
     (ch / 'xsettings.xml').write_text(f'{HEAD}<channel name="xsettings" version="1.0">\n{xs}</channel>\n')
 
 # The same for both directions
@@ -77,6 +77,6 @@ screens = ['0'] + [f'{n}' for n in ('Virtual-1', 'Virtual1', 'eDP-1', 'eDP1', 'L
 mon = ''.join(prop(f'monitor{s}', None, prop('workspace0', None, prop('image-style', 5) + prop('last-image', wall))) for s in screens)
 icons = prop('desktop-icons', None, prop('style', 2) + prop('icon-size', 48, kind='uint') + prop('file-icons', None, prop('show-filesystem', False) + prop('show-removable', True) + prop('show-home', True) + prop('show-trash', True)))
 (ch / 'xfce4-desktop.xml').write_text(f'{HEAD}<channel name="xfce4-desktop" version="1.0">\n{prop("backdrop", None, prop("screen0", None, mon))}{icons}</channel>\n')
-thunar = {'misc-use-csd': True, 'last-menubar-visible': False, 'misc-symbolic-icons-in-sidepane': True, 'misc-symbolic-icons-in-toolbar': True, 'last-side-pane': 'THUNAR_SIDEPANE_TYPE_SHORTCUTS', 'last-icon-view-zoom-level': 'THUNAR_ZOOM_LEVEL_100_PERCENT', 'last-location-bar': 'THUNAR_LOCATION_BAR_TYPE_PATHBAR', 'misc-single-click': False, 'last-window-width': 900, 'last-window-height': 560}
+thunar = {'misc-use-csd': True, 'last-menubar-visible': False, 'misc-symbolic-icons-in-sidepane': True, 'misc-symbolic-icons-in-toolbar': True, 'last-side-pane': 'THUNAR_SIDEPANE_TYPE_SHORTCUTS', 'last-icon-view-zoom-level': 'THUNAR_ZOOM_LEVEL_100_PERCENT', 'last-location-bar': 'THUNAR_LOCATION_BAR_TYPE_PATHBAR', 'misc-single-click': False, 'last-window-width': 840, 'last-window-height': 520}
 (ch / 'thunar.xml').write_text(f'{HEAD}<channel name="thunar" version="1.0">\n{"".join(prop(k, v) for k, v in thunar.items())}</channel>\n')
 print('layout built')

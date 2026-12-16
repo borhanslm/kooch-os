@@ -13,17 +13,17 @@ rm -rf /usr/share/kooch/l10n
 # live-build writes a regular /etc/os-release of its own, so both places are set.
 dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="KoochOS 0.3 (test)"
+PRETTY_NAME="KoochOS 0.4 (test)"
 NAME="KoochOS"
-VERSION_ID="0.3"
-VERSION="0.3 (test)"
+VERSION_ID="0.4"
+VERSION="0.4 (test)"
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie
 ID=kooch
 ID_LIKE=debian
 EOF
 cp --remove-destination /usr/lib/os-release /etc/os-release
-printf 'KoochOS 0.3 \\n \\l\n\n' > /etc/issue
+printf 'KoochOS 0.4 \\n \\l\n\n' > /etc/issue
 
 # Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
 wall=/usr/share/backgrounds/kooch/dawn.jpg
@@ -38,7 +38,7 @@ for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/themes/Kooch-Da
   test -s "$f"
 done
 gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
-chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu
+chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session
 
 # Installer under our own name
 b=/etc/calamares/branding
@@ -47,10 +47,10 @@ sed -i \
   -e 's/^componentName:.*/componentName:   kooch/' \
   -e 's/^\( *\)productName:.*/\1productName:         KoochOS/' \
   -e 's/^\( *\)shortProductName:.*/\1shortProductName:    KoochOS/' \
-  -e 's/^\( *\)version:.*/\1version:             0.3/' \
-  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.3/' \
-  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.3/' \
-  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.3/' \
+  -e 's/^\( *\)version:.*/\1version:             0.4/' \
+  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.4/' \
+  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.4/' \
+  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.4/' \
   -e 's/^\( *\)bootloaderEntryName:.*/\1bootloaderEntryName: KoochOS/' \
   -e '/supportUrl\|knownIssuesUrl\|releaseNotesUrl\|donateUrl\|productUrl\|productWelcome/d' \
   -e 's/"debian-logo.png"/"kooch.svg"/' \
@@ -80,10 +80,15 @@ systemctl disable fwupd-refresh.timer || true
 systemctl disable snapd.service
 systemctl enable snapd.socket
 # Started by hand or by the settings panel, never at log-in
-for a in redshift-gtk onboard-autostart orca-autostart; do
+for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart; do
   f=/etc/xdg/autostart/$a.desktop
   if [ -f $f ] && ! grep -q '^Hidden=true' $f; then sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f; fi
 done
+# Debian's file excludes Xfce, but nothing else here can ask for the administrator password.
+sed -i 's/^\(NotShowIn=.*\)XFCE;/\1/' /etc/xdg/autostart/lxpolkit.desktop
+if grep '^NotShowIn' /etc/xdg/autostart/lxpolkit.desktop | grep -q XFCE; then exit 1; fi
+# This service only guards shutdown during an update; the timers do the updating without it.
+systemctl disable unattended-upgrades.service
 python3 -c "import gi; gi.require_version('Gtk', '3.0')"
 python3 -m py_compile /usr/bin/kooch-menu && rm -rf /usr/bin/__pycache__
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Small adjustments that only work once the desktop is running.
+# xfwm4 copies its own button order to application-drawn title bars, and GTK then mirrors it in
+# right-to-left languages. Writing the opposite order puts both kinds of windows on the same side.
+case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in fa* | ar* | he* | ur* | ckb*) ;; *) exit 0 ;; esac
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$(id -u)" -x xfwm4 >/dev/null && break; sleep 1; done
+sleep 2
+xfconf-query -c xsettings -p /Gtk/DecorationLayout -n -t string -s 'menu:minimize,maximize,close'
