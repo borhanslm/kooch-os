@@ -12,6 +12,8 @@ from gi.repository import PackageKitGlib as Pk  # noqa: E402
 
 REPO = Path('/etc/flatpak/remotes.d/flathub.flatpakrepo')
 
+missed = False  # KoochOS's own list could not be read the last time
+
 
 class Cancelled(Exception):
     pass
@@ -146,11 +148,16 @@ def remove(source, ref, progress, cancel):
 
 def updates(cancel, strict=False):
     """(system packages, Flathub programs) that have something newer. strict: no internet is an error, not "nothing new"."""
+    global missed
+    missed = False
     task = Pk.Task()
     try:
         check(task.refresh_cache(False, cancel, quiet))
     except (GLib.Error, RuntimeError) as e:
-        if strict:
+        why = e.message if isinstance(e, GLib.Error) else str(e)
+        # KoochOS's own address may be blocked somewhere; everything that comes from Debian must go on.
+        missed = 'kooch-updates' in why and 'debian.org' not in why
+        if strict and not missed:
             raise
         print('refresh:', e)
     res = task.get_updates(0, cancel, quiet)

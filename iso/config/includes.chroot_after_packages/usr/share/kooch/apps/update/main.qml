@@ -56,6 +56,8 @@ QQC.ApplicationWindow {
 
             Group { icon: "kooch-menu"; title: win.t("قابلیت‌های تازه‌ی کوچ", "New in KoochOS"); rows: updates.found.kooch; visible: rows.length > 0; open: true
                 note: win.t("نسخه‌ی ", "Version ") + win.num(updates.news.version); lines: updates.news.lines }
+            Card { visible: updates.missed && updates.known; icon: "kooch-menu"; title: win.t("قابلیت‌های تازه‌ی کوچ", "New in KoochOS")
+                text: win.t("این بار نشانی کوچ جواب نداد. بقیه‌ی به‌روزرسانی‌ها سر جایشان هستند؛ بعداً یا با یک اینترنت دیگر دوباره بررسی کنید.", "KoochOS's own address did not answer this time. Everything else works; check again later or on another network.") }
             Group { icon: "security-high"; title: win.t("سیستم و امنیت", "System and security"); rows: updates.found.system
                 note: { const n = rows.filter(r => r.security).length; return n > 0 ? win.t(win.num(n) + " اصلاح امنیتی", n + (n === 1 ? " security fix" : " security fixes")) : "" } }
             Group { icon: "cpu"; title: win.t("درایور و سخت‌افزار", "Drivers and hardware"); rows: updates.found.drivers }

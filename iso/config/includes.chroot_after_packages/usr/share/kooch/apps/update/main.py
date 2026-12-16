@@ -99,6 +99,10 @@ class Update(QObject):
     def news(self):
         return {'version': self._news['version'], 'lines': self._news['fa' if kit.FA else 'en']} if self._news else {'version': '', 'lines': []}
 
+    @pyqtProperty(bool, notify=changed)
+    def missed(self):
+        return eng.missed
+
     @pyqtProperty('QVariant', notify=changed)
     def cards(self):
         return self._cards
