@@ -6,6 +6,7 @@
   kooch-restore back ID         make that one the system again; takes effect after a restart
   kooch-restore delete ID
   kooch-restore status          JSON: {"possible": bool, "inside": ID or null}
+  kooch-restore packages        called by apt before it changes anything; one point in ten minutes
   kooch-restore menu            boot menu entries (called by update-grub)
 
 The system lives in the Btrfs subvolume "@", a point is a writable copy of it in "@snapshots".
@@ -87,6 +88,14 @@ def make(reason):
     prune()
     grub()
     print(name)
+
+
+def before_packages():
+    stamp = Path('/run/kooch-restore.stamp')
+    if Path('/run/live').is_dir() or (stamp.exists() and time.time() - stamp.stat().st_mtime < 600):
+        return
+    make('update')
+    stamp.touch()
 
 
 def points():
@@ -207,6 +216,8 @@ def main():
         back(args[0])
     elif action == 'delete' and args:
         delete(args[0])
+    elif action == 'packages':
+        before_packages()
     elif action == 'menu':
         grub()
     else:

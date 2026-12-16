@@ -40,9 +40,10 @@ function ask(cmd, seconds = 60) {
   });
 }
 const session = (cmd) => `echo ${Buffer.from(cmd).toString('base64')} | base64 -d > /run/ku.sh; chmod 644 /run/ku.sh
-tr '\\0' '\\n' < /proc/$(pgrep -u kooch -x plasmashell | head -1)/environ | grep -E '^(LANG|LANGUAGE|LC_[A-Z]*|DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|QT_[A-Z_]*|KDE_[A-Z_]*|HOME|USER|PATH|XDG_[A-Z_]*|DBUS_SESSION_BUS_ADDRESS)=' > /run/ku.env
+p=$(pgrep -x plasmashell | head -1); u=$(ps -o user:32= -p $p)
+tr '\\0' '\\n' < /proc/$p/environ | grep -E '^(LANG|LANGUAGE|LC_[A-Z]*|DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|QT_[A-Z_]*|KDE_[A-Z_]*|HOME|USER|PATH|XDG_[A-Z_]*|DBUS_SESSION_BUS_ADDRESS)=' > /run/ku.env
 mapfile -t vars < /run/ku.env
-cd /home/kooch && runuser -u kooch -- env "\${vars[@]}" bash /run/ku.sh`;
+cd /home/$u && runuser -u $u -- env "\${vars[@]}" bash /run/ku.sh`;
 
 const disk = process.env.DISK ? ['-drive', `file=${process.env.DISK},format=raw,if=virtio,cache=unsafe`] : [];
 const firmware = () => {
@@ -92,7 +93,7 @@ const drag = (args) => new Promise((resolve, reject) => {
   });
 });
 
-async function start([iso = `${OUT}/kooch-0.6-amd64.iso`, memory = '4096', lang = 'fa']) {
+async function start([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096', lang = 'fa']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
   sh(`modprobe kvm_intel; xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
