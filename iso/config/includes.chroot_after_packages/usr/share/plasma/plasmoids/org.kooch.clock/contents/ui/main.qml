@@ -25,14 +25,19 @@ PlasmoidItem {
         hoverEnabled: true
         onEntered: root.now = new Date()
         onClicked: root.expanded = !root.expanded
-        Layout.minimumWidth: col.implicitWidth + Kirigami.Units.largeSpacing * 2
-        Layout.maximumWidth: Layout.minimumWidth
-        ColumnLayout {
+        readonly property bool upright: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+        readonly property bool thin: !upright && height < Kirigami.Units.gridUnit * 2.2
+        Layout.minimumWidth: upright ? 0 : col.implicitWidth + Kirigami.Units.largeSpacing * 2
+        Layout.maximumWidth: upright ? -1 : Layout.minimumWidth
+        Layout.minimumHeight: upright ? col.implicitHeight + Kirigami.Units.largeSpacing * 2 : 0
+        GridLayout {
             id: col
             anchors.centerIn: parent
-            spacing: 0
+            columns: parent.thin ? 2 : 1
+            rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
+            LayoutMirroring.enabled: root.fa
             PC.Label { Layout.alignment: Qt.AlignHCenter; text: root.time; font.weight: Font.DemiBold; font.pixelSize: Kirigami.Units.gridUnit * 0.86 }
-            PC.Label { Layout.alignment: Qt.AlignHCenter; text: root.day; font.pixelSize: Kirigami.Units.gridUnit * 0.68; opacity: 0.85 }
+            PC.Label { Layout.alignment: Qt.AlignHCenter; text: col.parent.upright && root.fa ? J.fa(root.today.d) + " " + J.months[root.today.m - 1] : root.day; font.pixelSize: Kirigami.Units.gridUnit * (col.parent.upright ? 0.6 : 0.68); opacity: 0.85 }
         }
     }
 

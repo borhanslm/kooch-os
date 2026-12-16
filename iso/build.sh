@@ -96,6 +96,16 @@ find $root -type f -exec chmod 644 {} +
 chmod 755 $root/usr/bin/* $root/usr/sbin/* $root/etc/grub.d/*
 find $root -type d -exec chmod 755 {} +
 
+# Every package waits until it is really written to the disk, which takes most of the time of a build. While building,
+# nothing has to survive a power cut, so inside the image those waits are skipped. The last hook takes this away again.
+apt-get install -y -qq --no-install-recommends libeatmydata1 > /dev/null
+pre=config/includes.chroot_before_packages
+mkdir -p $pre/usr/lib/x86_64-linux-gnu $pre/etc
+cp -L /usr/lib/x86_64-linux-gnu/libeatmydata.so* $pre/usr/lib/x86_64-linux-gnu/ 2>/dev/null
+mv "$(ls $pre/usr/lib/x86_64-linux-gnu/libeatmydata.so* | head -1)" $pre/usr/lib/x86_64-linux-gnu/libeatmydata-build.so
+rm -f $pre/usr/lib/x86_64-linux-gnu/libeatmydata.so*
+echo /usr/lib/x86_64-linux-gnu/libeatmydata-build.so > $pre/etc/ld.so.preload
+
 lb build
 
 name=kooch-$VERSION-amd64

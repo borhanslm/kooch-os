@@ -37,7 +37,8 @@ PlasmoidItem {
         showRecentDocs: false
         showPowerSession: false
         Component.onCompleted: {
-            favoritesModel.initForClient("org.kooch.menu.pins.instance-" + Plasmoid.id)
+            // One list for every bar, so the pins survive another arrangement of the desktop.
+            favoritesModel.initForClient("org.kooch.menu.pins")
             if (!Plasmoid.configuration.pinsReady) {
                 // Plasma starts every new list with four programs of its own; ours come in this order.
                 favoritesModel.removeFavorite("preferred://browser")

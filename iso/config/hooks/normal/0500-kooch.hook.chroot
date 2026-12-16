@@ -114,5 +114,7 @@ mkdir -p /usr/share/kooch/boot
 test $(ls /usr/share/kooch/boot/*.deb | wc -l) = 2
 test -s /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed && test -s /usr/lib/shim/shimx64.efi.signed
 
-rm -f /etc/dpkg/dpkg.cfg.d/kooch-build
+# Helpers of the build (see build.sh) do not belong on a real computer: with them, saved files could be lost in a power cut.
+rm -f /etc/dpkg/dpkg.cfg.d/kooch-build /etc/ld.so.preload /usr/lib/x86_64-linux-gnu/libeatmydata-build.so
+test ! -e /etc/ld.so.preload
 apt-get clean

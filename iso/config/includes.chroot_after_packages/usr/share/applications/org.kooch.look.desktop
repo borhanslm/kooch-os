@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kooch Look
+Name[fa]=ظاهر کوچ
+Comment=Light or dark, and where the bars are
+Comment[fa]=روشن یا تیره، و جای نوارها
+Exec=/usr/bin/python3 /usr/share/kooch/apps/look/main.py
+Icon=preferences-desktop-theme
+Categories=Settings;
+Keywords=theme;dark;light;layout;panel;taskbar;ظاهر;رنگ;تیره;روشن;چیدمان;نوار;تسکبار;
