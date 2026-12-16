@@ -5,6 +5,6 @@ Name[fa]=نشانم بده
 Comment=Step-by-step help on the screen itself
 Comment[fa]=راهنمای قدم‌به‌قدم روی خود صفحه
 Exec=/usr/bin/python3 /usr/share/kooch/apps/guide/main.py
-Icon=help-hint
+Icon=kooch-guide
 Categories=Utility;
 Keywords=help;how;guide;راهنما;کمک;چطور;آموزش;

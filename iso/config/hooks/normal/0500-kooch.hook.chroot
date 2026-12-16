@@ -75,7 +75,7 @@ rm -rf /usr/sbin/__pycache__
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 systemctl disable fwupd-refresh.timer || true
 # Snap is there but asleep: the socket wakes the service the first time somebody uses it.
-systemctl disable snapd.service
+systemctl disable snapd.service snapd.seeded.service
 systemctl enable snapd.socket
 # Started by hand or by the settings panel, never at log-in
 for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart calamares-desktop-icon; do
@@ -90,6 +90,13 @@ chmod 755 /etc/flatpak /etc/flatpak/remotes.d && chmod 644 /etc/flatpak/remotes.
 systemctl disable unattended-upgrades.service
 python3 -c "import cairo, gi; gi.require_version('Gtk', '3.0'); gi.require_version('LightDM', '1')"
 python3 -m py_compile /usr/bin/kooch-greeter && rm -rf /usr/bin/__pycache__
+
+glib-compile-schemas /usr/share/glib-2.0/schemas
+# The password store opens with the log-in password, so nobody meets its set-up window.
+for k in auth:'-auth optional pam_kwallet5.so' session:'-session optional pam_kwallet5.so auto_start'; do
+  sed -i "/^-${k%%:*} *optional *pam_gnome_keyring/a ${k#*:}" /etc/pam.d/lightdm
+done
+test $(grep -c pam_kwallet5 /etc/pam.d/lightdm) = 2
 
 # Printing starts when something prints, not at every boot.
 systemctl disable cups.service cups.path || true

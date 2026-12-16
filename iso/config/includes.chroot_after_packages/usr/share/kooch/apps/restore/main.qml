@@ -32,7 +32,7 @@ QQC.ApplicationWindow {
         spacing: win.u * 0.8
 
         T { font.pixelSize: win.u * 1.6; font.weight: Font.Bold
-            text: win.done ? win.t("آماده است؛ کامپیوتر را دوباره راه بیندازید", "Ready; restart the computer") : restore.inside ? win.t("الان در سیستم یک روز قبل هستید", "You are in the system of an earlier day") : win.t("چیزی خراب شد؟ برگردید", "Something broke? Go back") }
+            text: win.done ? win.t("آماده است؛ کامپیوتر را دوباره راه بیندازید", "Ready; restart the computer") : restore.inside ? win.t("الان در سیستمِ یکی از روزهای قبل هستید", "You are in the system of an earlier day") : win.t("چیزی خراب شد؟ برگردید", "Something broke? Go back") }
         T { opacity: 0.85
             text: win.done ? win.t("بعد از راه‌اندازی دوباره، سیستم همان روزی است که انتخاب کردید. سیستم فعلی هم در فهرست می‌ماند تا اگر پشیمان شدید برگردید.", "After the restart the system is the one of the day you chose. The present one stays in the list, in case you change your mind.")
                 : restore.inside ? win.t("اگر همه‌چیز درست است، همین را نگه دارید. اگر نه، کامپیوتر را دوباره راه بیندازید تا به سیستم قبلی برگردد.", "If everything works, keep it. If not, restart the computer and the previous system comes back.")

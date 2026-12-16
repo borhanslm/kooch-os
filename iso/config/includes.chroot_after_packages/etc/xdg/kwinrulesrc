@@ -1,0 +1,11 @@
+[General]
+count=1
+rules=kooch-settings
+
+[kooch-settings]
+Description=Settings starts wide enough for its widest pages
+size=1180,680
+sizerule=3
+types=1
+wmclass=systemsettings
+wmclassmatch=2

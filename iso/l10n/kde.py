@@ -91,6 +91,20 @@ for name in sorted(names):
 print(f'sentences: {added} added in {files} programs')
 
 
+# --- why a password is asked ------------------------------------------------------------------
+WHY = words('why-fa.txt')
+asked = 0
+for f in glob.glob(str(ROOT / 'usr/share/polkit-1/actions/*.policy')):
+    text = Path(f).read_text(encoding='utf-8')
+    if '<message xml:lang="fa">' in text:
+        continue
+    new = re.sub(r'( *)<message>([^<]*)</message>', lambda m: m[0] + (f'\n{m[1]}<message xml:lang="fa">{WHY[m[2]]}</message>' if m[2] in WHY else ''), text)
+    if new != text:
+        Path(f).write_text(new, encoding='utf-8')
+        asked += 1
+assert asked > 4 or ROOT != Path('/'), f'only {asked} policies got Persian'
+
+
 # --- names kept inside plugin files -----------------------------------------------------------
 # A plugin carries its name in a small CBOR block. It lists about 50 languages; KoochOS has two, so the others
 # make room for ours. The block keeps its size, and nothing else in the file moves.
@@ -212,7 +226,7 @@ def patch_plugin(path):
 
 
 done = []
-for pattern in ('plasma/kcms/**/*.so', 'plasma/applets/*.so', 'kcms/*.so'):
+for pattern in ('plasma/kcms/**/*.so', 'plasma/applets/*.so', 'kcms/*.so', 'kf6/krunner/*.so'):
     for f in glob.glob(str(ROOT / 'usr/lib/x86_64-linux-gnu/qt6/plugins' / pattern), recursive=True):
         if patch_plugin(Path(f)):
             done.append(Path(f).stem)
@@ -234,7 +248,8 @@ def desktop_name(path, fa, en=None):
     path.write_text(re.sub(r'^Name=.*$', lambda m: f'{m[0]}\nName[fa]={fa}', text, count=1, flags=re.M), encoding='utf-8')
 
 
-for f in glob.glob(str(ROOT / 'usr/share/systemsettings/categories/*.desktop')):
+# Settings pages have a second name in a .desktop file: the menu searches it and the first page shows it.
+for f in [*glob.glob(str(ROOT / 'usr/share/systemsettings/categories/*.desktop')), *glob.glob(str(ROOT / 'usr/share/applications/kcm*.desktop')), *glob.glob(str(ROOT / 'usr/share/applications/kwincompositing.desktop'))]:
     en = re.search(r'^Name=(.*)$', Path(f).read_text(encoding='utf-8'), re.M)
     if en and en[1] in NAMES:
         desktop_name(Path(f), NAMES[en[1]])
@@ -256,9 +271,12 @@ ENGLISH = {
 }
 missing = [a for a, fa in APPS.items() if not (ROOT / f'usr/share/applications/{a}.desktop').exists() or desktop_name(ROOT / f'usr/share/applications/{a}.desktop', fa, ENGLISH.get(a))]
 # The Kooch store takes the place of Discover; Discover still works when something calls it.
-d = ROOT / 'usr/share/applications/org.kde.discover.desktop'
-if d.exists() and 'NoDisplay' not in d.read_text(encoding='utf-8'):
-    d.write_text(d.read_text(encoding='utf-8').replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1), encoding='utf-8')
+# The other two are parts of KDE Connect and of the colour settings; on their own they only confuse.
+for name in ('org.kde.discover', 'org.kde.kdeconnect.sms', 'org.gnome.ColorProfileViewer'):
+    d = ROOT / f'usr/share/applications/{name}.desktop'
+    if d.exists():
+        text = re.sub(r'^NoDisplay=.*\n', '', d.read_text(encoding='utf-8'), flags=re.M)
+        d.write_text(text.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1), encoding='utf-8')
 
 # The lock screen shows the date of the desktop calendar.
 c = ROOT / 'usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze/components'

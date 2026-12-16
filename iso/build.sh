@@ -48,6 +48,8 @@ mkdir -p "$T/res" "$T/out"
 cd "$T"
 apt-get download arc-theme
 dpkg-deb -x arc-theme_*.deb arc
+(apt-get download fonts-vazirmatn && dpkg-deb -x fonts-vazirmatn_*.deb font)
+grub-mkfont -s 19 -o vazir.pf2 $(find font -name Vazirmatn-Medium.ttf | head -1)
 cp arc/usr/share/doc/arc-theme/copyright arc/usr/share/themes/Arc-Dark/
 gres=$(readlink -f arc/usr/share/themes/Arc-Dark/gtk-3.0/gtk.gresource)
 for p in $(gresource list "$gres"); do
@@ -60,9 +62,11 @@ cp -r "$T/out/usr" $root/
 cp "$SRC/theme/dawn.jpg" $root/usr/share/backgrounds/kooch/
 cp "$SRC"/l10n/*.py "$SRC"/l10n/*.txt $root/usr/share/kooch/l10n/
 cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
+cp "$T/out/select_c.png" "$T/vazir.pf2" config/bootloaders/grub-pc/live-theme/
 # Boot menu of the installed computer: the same picture and colours as the USB stick.
 mkdir -p $root/usr/share/grub/themes/kooch
 cp "$T/out/boot-splash.png" $root/usr/share/grub/themes/kooch/splash.png
+cp "$T/out/select_c.png" "$T/vazir.pf2" $root/usr/share/grub/themes/kooch/
 sed 's#"../splash.png"#"splash.png"#' config/bootloaders/grub-pc/live-theme/theme.txt > $root/usr/share/grub/themes/kooch/theme.txt
 
 # Plain Persian and English words for the installer pages that belong to the engine.

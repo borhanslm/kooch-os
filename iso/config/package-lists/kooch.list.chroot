@@ -169,6 +169,7 @@ plasma-vault
 plasma-thunderbolt
 colord-kde
 print-manager
+system-config-printer-common
 bluedevil
 plasma-pa
 kde-config-flatpak
@@ -221,3 +222,6 @@ gir1.2-flatpak-1.0
 gir1.2-packagekitglib-1.0
 gir1.2-atspi-2.0
 qml6-module-org-kde-layershell
+sonnet6-plugins
+hunspell-en-us
+myspell-fa

@@ -1,0 +1,7 @@
+# Programs made with GTK take the colours of the desktop only through this theme.
+[org.gnome.desktop.interface]
+gtk-theme='Breeze'
+icon-theme='Kooch'
+cursor-theme='breeze_cursors'
+font-name='Inter 10'
+color-scheme='prefer-dark'

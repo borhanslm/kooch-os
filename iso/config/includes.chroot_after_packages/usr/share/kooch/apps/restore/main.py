@@ -89,7 +89,7 @@ class Restore(QObject):
         subprocess.Popen(['systemctl', 'reboot'])
 
 
-app = kit.application('org.kooch.restore', t('دکمه‌ی برگشت', 'Go back'), 'edit-undo')
+app = kit.application('org.kooch.restore', t('دکمه‌ی برگشت', 'Go back'), 'kooch-restore')
 restore = Restore()
 ask = '--ask' in sys.argv
 if ask and not restore.inside:

@@ -181,6 +181,8 @@ G.update({
     'window': 'M3 5h18v14H3zM3 9h18', 'grid': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'pulse': 'M3 12h4l2.500-6 4 12 2.500-6h5', 'camera': 'M4 8h4l1.500-2.500h5L16 8h4v11H4zM12 10.500a3 3 0 100 6 3 3 0 000-6z', 'zip': 'M5 3h14v18H5zM12 3v2M12 7v2M12 11v2M10.500 15h3v3h-3z',
     'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', 'clock': 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.500 2', 'person': 'M12 4a4 4 0 100 8 4 4 0 000-8zM4.500 20c1-7 14-7 15 0', 'slides': 'M3 4h18v12H3zM12 16v4M8 20h8M7 12l3-3 2.500 2L17 7.500', 'pencil': 'M4 20l1-4L16 5l3 3L8 19z', 'usb': 'M7 11h10v8a2 2 0 01-2 2H9a2 2 0 01-2-2zM9 11V4h6v7M11 7h.01M13 7h.01',
     'scan': 'M4 14h16v6H4zM5 14L17 5M8 17h.01', 'zoom': 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4.500 4.500M11 8v6M8 11h6', 'ear': 'M8 18a3 3 0 006 0c0-3 4-4 4-8a6 6 0 00-12 0M10 10a2 2 0 014 0c0 2-2 2-2 4', 'disk': 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9l6.500 6', 'rec': 'M3 6h12v12H3zM15 10.500l6-3v9l-6-3', 'undo': 'M4 12a8 8 0 108-8c-3 0-5 1-7 3.500M4 4v4h4',
+    'hint': 'M5 3.500l14 8-6 1.800-2.800 5.700zM17 17l3 3M20 5.500l1-1M12.500 3V1.800',
+    'phone': 'M7 3h10a1.500 1.500 0 011.500 1.500v15A1.500 1.500 0 0117 21H7a1.500 1.500 0 01-1.500-1.500v-15A1.500 1.500 0 017 3zM11 18h2',
     'share': 'M6 12a2 2 0 100 .01M17 6a2 2 0 100 .01M17 18a2 2 0 100 .01M8 11l7-4M8 13l7 4',
 })
 BLUE, TEAL, ROSE, VIOLET, SLATE, AMBER, GREEN = ('#4b93f7', '#2463d9'), ('#37b3d0', '#157d9f'), ('#ee6f93', '#cb3f6b'), ('#a985ea', '#7a54c9'), ('#93a0b5', '#647089'), ('#f6b64a', '#de8a1b'), ('#1fb795', '#0a8570')
@@ -193,7 +195,7 @@ MORE = {  # tile name: (glyph, colours, icon names)
     'bell': ('bell', AMBER, ['org.xfce.notification', 'preferences-system-notifications', 'xfce4-notifyd']), 'power': ('battery', GREEN, ['org.xfce.powermanager', 'xfce4-power-manager-settings', 'preferences-system-power']), 'window': ('window', BLUE, ['org.xfce.xfwm4', 'org.xfce.xfwm4-tweaks', 'org.xfce.workspaces', 'preferences-system-windows']),
     'panel': ('grid', VIOLET, ['org.xfce.panel', 'org.xfce.appfinder', 'applications-other', 'menulibre']), 'wall': ('image', TEAL, ['org.xfce.xfdesktop', 'preferences-desktop-wallpaper']), 'defaults': ('gear', SLATE, ['org.xfce.settings.default-applications', 'org.xfce.settings.editor', 'org.xfce.terminal-settings', 'preferences-desktop-default-applications', 'applications-system']),
     'session': ('clock', VIOLET, ['org.xfce.session', 'xfsm-logout', 'preferences-system-time']), 'a11y': ('ear', BLUE, ['org.xfce.settings.accessibility', 'preferences-desktop-accessibility', 'orca']), 'usb': ('usb', SLATE, ['org.xfce.volman', 'drive-removable-media', 'media-removable', 'drive-removable-media-usb']),
-    'shield': ('shield', GREEN, ['gufw', 'security-high', 'org.xfce.ScreenSaver', 'xfce4-screensaver', 'preferences-desktop-screensaver']), 'undo': ('undo', TEAL, ['timeshift']), 'scan': ('scan', SLATE, ['org.kde.skanpage', 'skanpage', 'org.gnome.SimpleScan', 'simple-scan', 'scanner']), 'zoom': ('zoom', TEAL, ['magnus']), 'disk': ('disk', VIOLET, ['filelight', 'partitionmanager', 'org.gnome.baobab', 'baobab', 'disk-usage-analyzer']),
+    'shield': ('shield', GREEN, ['gufw', 'security-high', 'org.xfce.ScreenSaver', 'xfce4-screensaver', 'preferences-desktop-screensaver']), 'undo': ('undo', TEAL, ['kooch-restore']), 'hint': ('hint', AMBER, ['kooch-guide']), 'phone': ('phone', BLUE, ['kdeconnect']), 'scan': ('scan', SLATE, ['org.kde.skanpage', 'skanpage', 'org.gnome.SimpleScan', 'simple-scan', 'scanner']), 'zoom': ('zoom', TEAL, ['magnus']), 'disk': ('disk', VIOLET, ['filelight', 'partitionmanager', 'org.gnome.baobab', 'baobab', 'disk-usage-analyzer']),
     'find': ('search', BLUE, ['org.xfce.catfish', 'catfish', 'system-search']), 'user': ('person', TEAL, ['mugshot', 'avatar-default', 'system-users', 'user-info']), 'sunset': ('clock', AMBER, ['kclock', 'org.kde.kclock', 'redshift']), 'deb': ('zip', TEAL, ['gdebi', 'application-x-deb', 'application-vnd.debian.binary-package']), 'clip': ('note', AMBER, ['org.xfce.panel.clipman', 'xfce4-clipman-plugin']),
 }
 LOGO = '<path d="M3 28L19 9L26 17"/><path d="M19 29L35 10L47 24"/>'
@@ -271,9 +273,12 @@ logo = Image.new('RGBA', (800 * S, 600 * S), (0, 0, 0, 0))
 d = ImageDraw.Draw(logo)
 for pts in ([(3, 28), (19, 9), (26, 17)], [(19, 29), (35, 10), (47, 24)]):
     d.line([((345 + x * 2.2) * S, (95 + y * 2.2) * S) for x, y in pts], fill=(255, 255, 255, 255), width=round(15 * S), joint='curve')
+# A dark plate behind the list, or the text drowns in the pink sky. Its place matches boot_menu in live-theme/theme.txt.
+d.rounded_rectangle((124 * S, 246 * S, 676 * S, 512 * S), radius=20 * S, fill=(17, 22, 48, 225))
 boot.alpha_composite(logo.resize((800, 600), Image.LANCZOS))
 grub = out / 'boot-splash.png'
 boot.convert('RGB').save(grub)
+Image.new('RGB', (8, 8), '#ffc49a').save(out / 'select_c.png')
 doc = out / 'usr/share/doc/kooch-theme'
 doc.mkdir(parents=True, exist_ok=True)
 shutil.copy(arc / 'copyright', doc / 'copyright.arc-theme')

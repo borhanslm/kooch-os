@@ -48,6 +48,15 @@ class Remote(QObject):
         self.got.emit(text)
 
 
+def moved(node, host):
+    """A settings page drawn inside another one keeps reporting its old place after that page moved. It fills its host
+    exactly, so the distance between the two is the correction for everything inside it."""
+    if node.get_role() != Atspi.Role.PAGE_TAB:
+        return 0, 0
+    a, b = node.get_extents(Atspi.CoordType.WINDOW), host.get_extents(Atspi.CoordType.WINDOW)
+    return (b.x - a.x, b.y - a.y) if (a.width, a.height) == (b.width, b.height) else (0, 0)
+
+
 class Guide(QObject):
     changed = pyqtSignal()
     ringChanged = pyqtSignal()
@@ -155,23 +164,27 @@ class Guide(QObject):
                 app = desktop.get_child_at_index(i)
                 if not app or app.get_process_id() != window['pid']:
                     continue
-                best, queue, seen, bare = None, [app], 0, []
+                best, queue, seen, bare = None, [(app, 0, 0)], 0, []
                 while queue and seen < 4000:
-                    node = queue.pop(0)
+                    node, dx, dy = queue.pop(0)
                     seen += 1
                     if plain(node.get_name()) in names and node.get_state_set().contains(Atspi.StateType.SHOWING):
                         r = node.get_extents(Atspi.CoordType.WINDOW)
                         if 4 < r.width <= window['w'] and 4 < r.height < 260 and (best is None or r.width * r.height < best[2] * best[3]):
-                            best = (r.x, r.y, r.width, r.height)
+                            best = (r.x + dx, r.y + dy, r.width, r.height)
                     if trio and not node.get_name() and 'button' in node.get_role_name() and node.get_state_set().contains(Atspi.StateType.SHOWING):
                         r = node.get_extents(Atspi.CoordType.WINDOW)
-                        bare.append((r.x, r.y, r.width, r.height))
-                    queue.extend(c for c in (node.get_child_at_index(k) for k in range(min(node.get_child_count(), 300))) if c)
-                # Under the list of connections there are three small buttons without names: the middle one adds.
+                        bare.append((r.x + dx, r.y + dy, r.width, r.height))
+                    for c in (node.get_child_at_index(k) for k in range(min(node.get_child_count(), 300))):
+                        if c:
+                            x, y = moved(c, node)
+                            queue.append((c, dx + x, dy + y))
+                # Under the list of connections there are three small buttons without names: add, delete, export.
+                # They keep this order from the left in Persian too, so the first one adds.
                 bare.sort()
                 for a, b, c in zip(bare, bare[1:], bare[2:]):
                     if abs(a[1] - b[1]) < 6 and abs(b[1] - c[1]) < 6 and b[0] - a[0] < 60 and c[0] - b[0] < 60:
-                        best = best or b
+                        best = best or a
                 if best:
                     return best
             except GLib.Error:  # the program closed or changed while we were looking
@@ -193,7 +206,7 @@ def words(x):
     return [words(v) for v in x] if isinstance(x, list) else x
 
 
-app = kit.application(NAME, kit.t('نشانم بده', 'Show me'), 'help-hint')
+app = kit.application(NAME, kit.t('نشانم بده', 'Show me'), 'kooch-guide')
 app.setQuitOnLastWindowClosed(False)
 guide = Guide(words(kit.data(HERE / 'tasks.json')))
 window = kit.show(app, HERE / 'main.qml', guide=guide)

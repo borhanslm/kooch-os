@@ -82,6 +82,10 @@ QtObject {
         }
     }
 
+    // Some buttons are there only sometimes (nothing to update, no Bluetooth), so the search is not announced forever.
+    property var looking: Timer { id: looking; interval: 9000 }
+    onStepChanged: looking.restart()
+
     // --- the card with the present step
     property var cardWindow: Window {
         id: cardWin
@@ -91,8 +95,13 @@ QtObject {
         flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
         LayerShell.Window.scope: "kooch-guide"
         LayerShell.Window.layer: LayerShell.Window.LayerOverlay
-        // At the end of the line, where it covers the least.
-        LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | (FA ? LayerShell.Window.AnchorLeft : LayerShell.Window.AnchorRight)
+        // At the end of the line, where it covers the least; on the other side when the thing to click is right there.
+        readonly property bool inTheWay: {
+            const r = guide.ring
+            if (!r || r.y + r.h < Screen.height - height - root.u * 5) return false
+            return FA ? r.x < width + 40 : r.x + r.w > Screen.width - width - 40
+        }
+        LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | (FA !== inTheWay ? LayerShell.Window.AnchorLeft : LayerShell.Window.AnchorRight)
         LayerShell.Window.margins.bottom: 12
         LayerShell.Window.margins.left: 16
         LayerShell.Window.margins.right: 16
@@ -110,7 +119,7 @@ QtObject {
                     Text { color: "#b9c0de"; font.pixelSize: root.u * 0.75; text: root.running ? root.t("قدم " + root.num(guide.at + 1) + " از " + root.num(guide.task.steps.length), "Step " + (guide.at + 1) + " of " + guide.task.steps.length) : "" }
                 }
                 Say { color: "white"; font.pixelSize: root.u * 0.95; lineHeight: 1.3; text: root.step ? root.step.text : "" }
-                Say { visible: !!root.step && !!root.step.find && !guide.ring; color: "#b9c0de"; font.pixelSize: root.u * 0.74; text: root.t("دنبالش می‌گردم…", "Looking for it…") }
+                Say { visible: !!root.step && !!root.step.find && !guide.ring && looking.running; color: "#b9c0de"; font.pixelSize: root.u * 0.74; text: root.t("دنبالش می‌گردم…", "Looking for it…") }
                 RowLayout {
                     spacing: root.u * 0.4
                     Btn { text: root.t("بستن", "Close"); onClicked: guide.stop() }
