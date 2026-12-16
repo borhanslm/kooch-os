@@ -1,0 +1,467 @@
+#!/usr/bin/python3
+"""KoochOS sign-in screen: the clock, the person, one box.
+
+LightDM starts it through kooch-greeter-session, which opens the plain GTK greeter if this one stops with an error.
+  kooch-greeter --demo   shows it in a normal session with invented people; the password is "kooch"
+"""
+import os
+import sys
+
+DEMO = '--demo' in sys.argv
+
+
+def give_up(kind, error, trace):
+    sys.__excepthook__(kind, error, trace)
+    sys.stderr.flush()
+    os._exit(1)
+
+
+# An error stops the program at once instead of leaving a dead screen; set before the imports to cover them too.
+sys.excepthook = give_up
+
+import cairo  # noqa: E402
+import locale  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
+import signal  # noqa: E402
+import subprocess  # noqa: E402
+
+import gi  # noqa: E402
+
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+gi.require_version('PangoCairo', '1.0')
+if not DEMO:
+    gi.require_version('LightDM', '1')
+    from gi.repository import LightDM
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+
+WALLPAPER = '/usr/share/backgrounds/kooch/dawn.jpg'
+locale.setlocale(locale.LC_ALL, '')
+FA = (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG', '')).startswith('fa')
+
+
+def t(persian, english):
+    return persian if FA else english
+
+
+CSS = b'''
+* { font-family: Vazirmatn, Inter; }
+#kooch-greeter, #kooch-greeter box, #kooch-greeter fixed { background: none; }
+#kooch-greeter label { color: #ffffff; text-shadow: 0 1px 6px rgba(10,14,34,0.55); }
+#kooch-greeter .time { font-size: 92px; font-weight: 300; }
+#kooch-greeter .date { font-size: 21px; font-weight: 500; margin-top: -20px; }
+#kooch-greeter.compact .time { font-size: 60px; }
+#kooch-greeter.compact .date { font-size: 17px; margin-top: -12px; }
+#kooch-greeter .name { font-size: 25px; font-weight: 700; }
+#kooch-greeter .hint { font-size: 15px; }
+#kooch-greeter .hint.bad { color: #ffc2bb; font-weight: 600; }
+#kooch-greeter entry { background: rgba(16,21,46,0.78); color: #ffffff; border: 2px solid rgba(255,255,255,0.28); border-radius: 26px; box-shadow: none;
+  min-height: 48px; padding: 0 20px; font-size: 18px; caret-color: #ffc49a; }
+#kooch-greeter entry:focus { border-color: #ffc49a; }
+#kooch-greeter entry.bad { border-color: #ff9c94; }
+#kooch-greeter entry:disabled { color: #c9cfe8; }
+#kooch-greeter entry image { color: #d5d9ee; }
+#kooch-greeter entry selection { background: #ffc49a; color: #231d38; }
+#kooch-greeter button { background: none; border: 2px solid transparent; box-shadow: none; text-shadow: none; padding: 0; outline: none; }
+#kooch-greeter button.go { background: #ffc49a; border-radius: 26px; min-width: 48px; min-height: 48px; }
+#kooch-greeter button.go { color: #231d38; }
+#kooch-greeter button.go:hover { background: #ffd8bd; }
+#kooch-greeter button.go:focus { border-color: #ffffff; }
+#kooch-greeter button.go:disabled { background: rgba(255,196,154,0.45); }
+#kooch-greeter button.small { border-radius: 14px; padding: 8px 14px; }
+#kooch-greeter button.small label { font-size: 15px; }
+#kooch-greeter button.small image { color: #ffffff; }
+#kooch-greeter button.small:hover { background: rgba(16,21,46,0.5); }
+#kooch-greeter button.small:focus { border-color: #ffc49a; }
+#kooch-greeter button.person { border-radius: 18px; padding: 10px 14px; }
+#kooch-greeter button.person:hover { background: rgba(16,21,46,0.45); }
+#kooch-greeter button.person:focus { border-color: #ffc49a; }
+'''
+
+
+class Person:
+    def __init__(self, name, shown, image=None, session=None):
+        self.name, self.shown, self.image, self.session = name, shown or name, image, session
+
+
+class Face(Gtk.DrawingArea):
+    """The person's picture in a circle, or the first letter of the name when there is none."""
+
+    def __init__(self, size):
+        super().__init__()
+        self.size, self.person, self.pixels = size, None, None
+        self.set_size_request(size, size)
+        self.set_halign(Gtk.Align.CENTER)
+
+    def show_person(self, person):
+        self.person, self.pixels = person, None
+        if person and person.image and os.access(person.image, os.R_OK):
+            try:
+                p = GdkPixbuf.Pixbuf.new_from_file(person.image)
+                k = self.size / min(p.get_width(), p.get_height())
+                self.pixels = p.scale_simple(max(self.size, round(p.get_width() * k)), max(self.size, round(p.get_height() * k)), GdkPixbuf.InterpType.BILINEAR)
+            except GLib.Error:
+                pass  # a broken picture is no reason to stop somebody signing in
+        self.queue_draw()
+
+    def do_draw(self, c):
+        s = self.size
+        c.arc(s / 2, s / 2, s / 2, 0, 2 * math.pi)
+        c.set_source_rgb(1, 0.77, 0.60)
+        c.fill()
+        c.arc(s / 2, s / 2, s / 2 - max(2, s / 36), 0, 2 * math.pi)
+        c.clip()
+        if self.pixels:
+            Gdk.cairo_set_source_pixbuf(c, self.pixels, (s - self.pixels.get_width()) / 2, (s - self.pixels.get_height()) / 2)
+            c.paint()
+            return
+        g = cairo.LinearGradient(0, 0, 0, s)
+        g.add_color_stop_rgb(0, 0.17, 0.18, 0.36)
+        g.add_color_stop_rgb(1, 0.53, 0.35, 0.50)
+        c.set_source(g)
+        c.paint()
+        layout = self.create_pango_layout((self.person.shown if self.person else '؟')[:1].upper())
+        layout.set_font_description(Pango.FontDescription(f'Vazirmatn Bold {round(s * 0.31)}'))
+        ink, _ = layout.get_pixel_extents()
+        c.move_to(s / 2 - ink.x - ink.width / 2, s / 2 - ink.y - ink.height / 2)
+        c.set_source_rgb(1, 1, 1)
+        PangoCairo.show_layout(c, layout)
+
+
+class Arrow(Gtk.DrawingArea):
+    """Points the way the language is read."""
+
+    def __init__(self):
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.set_size_request(22, 22)
+
+    def do_draw(self, c):
+        if FA:
+            c.translate(22, 0)
+            c.scale(-1, 1)
+        c.set_source_rgb(0.14, 0.11, 0.22)
+        c.set_line_width(2.4)
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.set_line_join(cairo.LINE_JOIN_ROUND)
+        c.move_to(4, 11)
+        c.line_to(18, 11)
+        c.move_to(12, 5)
+        c.line_to(18, 11)
+        c.line_to(12, 17)
+        c.stroke()
+
+
+def label(cls, text=''):
+    w = Gtk.Label(label=text, justify=Gtk.Justification.CENTER)
+    w.get_style_context().add_class(cls)
+    return w
+
+
+def button(text, icon, action, cls='small'):
+    b = Gtk.Button()
+    b.get_style_context().add_class(cls)
+    row = Gtk.Box(spacing=8)
+    row.pack_start(Gtk.Image(icon_name=icon, pixel_size=18), False, False, 0)
+    if text:
+        row.pack_start(Gtk.Label(label=text), False, False, 0)
+    b.add(row)
+    b.connect('clicked', lambda *_: action())
+    return b
+
+
+class Greeter(Gtk.Window):
+    def __init__(self, people, daemon):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL, name='kooch-greeter', decorated=False)
+        self.people, self.daemon, self.person, self.busy = people, daemon, None, False
+        screen = self.get_screen()
+        self.set_app_paintable(True)
+        self.set_default_size(screen.get_width(), screen.get_height())
+        self.move(0, 0)
+        if DEMO:
+            self.fullscreen()
+        self.picture = None
+        self.connect('draw', self.paint)
+        screen.connect('size-changed', self.resized)
+
+        self.floor = Gtk.Fixed()
+        self.add(self.floor)
+        self.stage = Gtk.Overlay()
+        self.floor.put(self.stage, 0, 0)
+        self.stage.add(Gtk.Box())
+
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START)
+        self.time, self.date = label('time'), label('date')
+        top.pack_start(self.time, False, False, 0)
+        top.pack_start(self.date, False, False, 0)
+        self.top = top
+
+        # Old laptops have screens only 600 lines high.
+        compact = screen.get_height() < 700
+        if compact:
+            self.get_style_context().add_class('compact')
+        self.face = Face(84 if compact else 116)
+        self.name = label('name')
+        self.other = Gtk.Entry(placeholder_text=t('نام ورود', 'Login name'), no_show_all=True)
+        self.other.connect('activate', lambda *_: self.secret.grab_focus())
+        self.secret = Gtk.Entry(visibility=False, width_chars=22, input_purpose=Gtk.InputPurpose.PASSWORD)
+        # A grey word disappears as soon as the box has the keyboard, so the name of the box is said to screen readers too.
+        self.secret.set_placeholder_text(t('رمز', 'Password'))
+        self.secret.get_accessible().set_name(t('رمز', 'Password'))
+        self.secret.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, 'view-reveal-symbolic')
+        self.secret.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, t('نشان دادن رمز', 'Show the password'))
+        self.secret.connect('icon-press', self.reveal)
+        self.secret.connect('activate', lambda *_: self.sign_in())
+        self.secret.connect('changed', lambda *_: self.typed())
+        self.go = Gtk.Button()
+        self.go.get_style_context().add_class('go')
+        self.go.add(Arrow())
+        self.go.connect('clicked', lambda *_: self.sign_in())
+        self.go.get_accessible().set_name(t('ورود', 'Sign in'))
+        self.go.set_tooltip_text(t('ورود', 'Sign in'))
+        line = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER)
+        line.pack_start(self.secret, False, False, 0)
+        line.pack_start(self.go, False, False, 0)
+        self.hint = label('hint')
+        self.row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+
+        middle = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START)
+        for w, gap in ((self.face, 0), (self.name, 14), (self.other, 10), (line, 14), (self.hint, 12), (self.row, 22)):
+            w.set_margin_top(gap)
+            middle.pack_start(w, False, False, 0)
+        self.middle = middle
+
+        self.keys = button('', 'input-keyboard-symbolic', self.say_keyboard)
+        self.keys_name = Gtk.Label()
+        self.keys.get_child().pack_start(self.keys_name, False, False, 0)
+        self.keys.set_halign(Gtk.Align.START)
+        power = Gtk.Box(spacing=4, halign=Gtk.Align.END)
+        for can, text, icon, act in self.power():
+            if can:
+                power.pack_start(button(text, icon, act), False, False, 0)
+        bottom = Gtk.Box(valign=Gtk.Align.END)
+        bottom.pack_start(self.keys, False, False, 0)
+        bottom.pack_end(power, False, False, 0)
+        bottom.set_margin_bottom(18)
+        bottom.set_margin_start(22)
+        bottom.set_margin_end(22)
+
+        for w in (top, middle, bottom):
+            self.stage.add_overlay(w)
+        self.resized()
+
+        self.keymap = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
+        self.keymap.connect('direction-changed', lambda *_: self.keyboard())
+        self.keymap.connect('state-changed', lambda *_: self.keyboard())
+        self.keyboard()
+        self.tick()
+        GLib.timeout_add_seconds(5, self.tick)
+
+        if daemon:
+            daemon.connect('show-prompt', self.on_prompt)
+            daemon.connect('show-message', lambda _, text, kind: self.say(text, True))
+            daemon.connect('authentication-complete', self.on_complete)
+        last = daemon.get_select_user_hint() if daemon else None
+        self.choose(next((p for p in people if p.name == last), people[0] if people else None))
+
+    # --- looks -------------------------------------------------------------------------------
+    def resized(self, *_):
+        screen, display = self.get_screen(), Gdk.Display.get_default()
+        w, h = screen.get_width(), screen.get_height()
+        self.resize(w, h)
+        monitors = [display.get_monitor(i).get_geometry() for i in range(display.get_n_monitors())]
+        main = (display.get_primary_monitor() or display.get_monitor(0)).get_geometry()
+        picture = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+        c = cairo.Context(picture)
+        c.set_source_rgb(0.11, 0.14, 0.25)
+        c.paint()
+        for m in monitors:
+            c.save()
+            c.rectangle(m.x, m.y, m.width, m.height)
+            c.clip()
+            try:
+                _, pw, ph = GdkPixbuf.Pixbuf.get_file_info(WALLPAPER)
+                k = max(m.width / pw, m.height / ph)
+                p = GdkPixbuf.Pixbuf.new_from_file_at_scale(WALLPAPER, math.ceil(pw * k), math.ceil(ph * k), False)
+                Gdk.cairo_set_source_pixbuf(c, p, m.x + (m.width - p.get_width()) / 2, m.y + (m.height - p.get_height()) / 2)
+                c.paint()
+            except (GLib.Error, ValueError, ZeroDivisionError):
+                pass  # the plain dark colour stays
+            # Dusk over the picture, deepest behind the form, so white letters stay readable.
+            c.set_source_rgba(0.06, 0.08, 0.19, 0.30)
+            c.paint()
+            g = cairo.RadialGradient(m.x + m.width / 2, m.y + m.height * 0.60, 0, m.x + m.width / 2, m.y + m.height * 0.60, m.height * 0.62)
+            g.add_color_stop_rgba(0, 0.06, 0.08, 0.19, 0.58)
+            g.add_color_stop_rgba(1, 0.06, 0.08, 0.19, 0)
+            c.set_source(g)
+            c.paint()
+            c.restore()
+        self.picture = picture
+        self.floor.move(self.stage, main.x, main.y)
+        self.stage.set_size_request(main.width, main.height)
+        self.top.set_margin_top(round(main.height * 0.07))
+        self.middle.set_margin_top(round(main.height * (0.40 if main.height >= 700 else 0.30)))
+        self.queue_draw()
+
+    def paint(self, _, c):
+        c.set_source_surface(self.picture, 0, 0)
+        c.paint()
+        return False
+
+    def tick(self):
+        # The same calendar as the desktop clock, which writes "<txt>day    time</txt>".
+        try:
+            out = subprocess.run(['kooch-clock'], capture_output=True, text=True, timeout=3).stdout
+            day, now = re.search(r'<txt>(.*?)\s{2,}(.*?)</txt>', out).groups()
+        except (OSError, subprocess.SubprocessError, AttributeError):
+            n = GLib.DateTime.new_now_local()
+            day, now = n.format('%A, %e %B'), n.format('%H:%M')
+        if now != self.time.get_text():
+            self.time.set_text(now)
+            self.date.set_text(day)
+        return True
+
+    def keyboard(self):
+        persian = self.keymap.get_direction() == Pango.Direction.RTL
+        self.keys_name.set_text(t('فارسی', 'Persian') if persian else t('انگلیسی', 'English'))
+        if not self.busy and self.secret.get_text():
+            self.typed()
+
+    # --- signing in --------------------------------------------------------------------------
+    def choose(self, person):
+        self.person = person
+        self.face.show_person(person)
+        self.name.set_text(person.shown if person else t('خوش آمدید', 'Welcome'))
+        self.other.set_visible(person is None)
+        for child in self.row.get_children():
+            self.row.remove(child)
+        for p in self.people:
+            if p is person:
+                continue
+            face = Face(44 if self.face.size < 100 else 54)
+            face.show_person(p)
+            b = Gtk.Button()
+            b.get_style_context().add_class('person')
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            col.pack_start(face, False, False, 0)
+            col.pack_start(Gtk.Label(label=p.shown, ellipsize=Pango.EllipsizeMode.END, max_width_chars=14), False, False, 0)
+            b.add(col)
+            b.connect('clicked', lambda _, who=p: self.choose(who))
+            self.row.pack_start(b, False, False, 0)
+        self.row.show_all()
+        self.secret.set_text('')
+        self.say('')
+        (self.secret if person else self.other).grab_focus()
+
+    def say(self, text, bad=False):
+        text = text or t('رمزتان را بنویسید.', 'Type your password.')
+        self.hint.set_text(text)
+        for w in (self.hint, self.secret):
+            c = w.get_style_context()
+            (c.add_class if bad else c.remove_class)('bad')
+
+    def say_keyboard(self):
+        self.say(t('برای عوض کردن زبان کیبورد، Alt و Shift را با هم بزنید.', 'Press Alt and Shift together to switch the keyboard.'))
+        self.secret.grab_focus()
+
+    def typed(self):
+        """Most sign-in failures here are a keyboard left on Persian or Caps Lock, so say it before Enter."""
+        if self.busy:
+            return
+        text = self.secret.get_text()
+        if re.search('[؀-ۿ]', text) or (text and self.keymap.get_direction() == Pango.Direction.RTL):
+            self.say(t('کیبورد روی فارسی است. Alt و Shift را با هم بزنید.', 'The keyboard is set to Persian. Press Alt and Shift together.'), True)
+        elif text and self.keymap.get_caps_lock_state():
+            self.say(t('Caps Lock روشن است.', 'Caps Lock is on.'), True)
+        elif text or not self.hint.get_style_context().has_class('bad'):
+            self.say('')
+
+    def reveal(self, *_):
+        shown = not self.secret.get_visibility()
+        self.secret.set_visibility(shown)
+        self.secret.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, 'view-conceal-symbolic' if shown else 'view-reveal-symbolic')
+
+    def wait(self, on):
+        self.busy = on
+        for w in (self.secret, self.go, self.other, self.row):
+            w.set_sensitive(not on)
+
+    def sign_in(self):
+        who = self.person.name if self.person else self.other.get_text().strip()
+        if self.busy or not who:
+            return
+        self.say(t('در حال ورود…', 'Signing in…'))
+        self.wait(True)
+        if self.daemon:
+            if self.daemon.get_in_authentication():
+                self.daemon.cancel_authentication()
+            self.daemon.authenticate(who)
+        else:
+            GLib.timeout_add(600, lambda: Gtk.main_quit() if self.secret.get_text() == 'kooch' else self.refused())
+
+    def on_prompt(self, daemon, text, kind):
+        daemon.respond(self.secret.get_text())
+
+    def on_complete(self, daemon):
+        if not daemon.get_is_authenticated():
+            return self.refused()
+        session = (self.person and self.person.session) or daemon.get_default_session_hint()
+        try:
+            started = daemon.start_session_sync(session)
+        except GLib.Error as e:
+            print(e, file=sys.stderr)
+            started = False
+        if not started:
+            self.wait(False)
+            self.say(t('ورود درست بود ولی میزکار باز نشد. کامپیوتر را دوباره راه بیندازید.', 'You are signed in, but the desktop did not start. Restart the computer.'), True)
+
+    def refused(self):
+        self.wait(False)
+        self.secret.set_text('')
+        self.say(t('رمز درست نیست. یک بار دیگر بنویسید.', 'That password is not right. Type it again.'), True)
+        self.secret.grab_focus()
+
+    def power(self):
+        if DEMO:
+            yes, off, again = (True, True, True), Gtk.main_quit, Gtk.main_quit
+            rest = Gtk.main_quit
+        else:
+            yes = (LightDM.get_can_suspend(), LightDM.get_can_restart(), LightDM.get_can_shutdown())
+            rest, again, off = LightDM.suspend, LightDM.restart, LightDM.shutdown
+        return ((yes[0], t('خواب', 'Sleep'), 'weather-clear-night-symbolic', rest),
+                (yes[1], t('راه‌اندازی دوباره', 'Restart'), 'system-reboot-symbolic', again),
+                (yes[2], t('خاموش کردن', 'Shut down'), 'system-shutdown-symbolic', off))
+
+
+def main():
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if FA else Gtk.TextDirection.LTR)
+    s = Gtk.Settings.get_default()
+    for key, value in (('gtk-theme-name', 'Kooch-Dawn'), ('gtk-icon-theme-name', 'Kooch'), ('gtk-font-name', 'Vazirmatn 11'), ('gtk-xft-antialias', 1), ('gtk-xft-hintstyle', 'hintslight')):
+        s.set_property(key, value)
+    css = Gtk.CssProvider()
+    css.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, Gtk.main_quit)
+
+    if DEMO:
+        daemon, people = None, [Person('ali', t('علی رضایی', 'Ali Rezaei')), Person('sara', t('سارا', 'Sara')), Person('dad', t('بابا', 'Dad'))]
+        people = people[:1] if '--one' in sys.argv else people
+    else:
+        daemon = LightDM.Greeter()
+        if not daemon.connect_to_daemon_sync():
+            raise RuntimeError('LightDM did not answer')
+        people = [] if daemon.get_hide_users_hint() else [
+            Person(u.get_name(), u.get_display_name(), u.get_image(), u.get_session()) for u in LightDM.UserList.get_instance().get_users()]
+    w = Greeter(people, daemon)
+    w.show_all()
+    inside = w.get_window()
+    cursor = Gdk.Cursor.new_from_name(Gdk.Display.get_default(), 'default')
+    inside.set_cursor(cursor)
+    Gdk.Screen.get_default().get_root_window().set_cursor(cursor)
+    # There is no window manager here, so the window asks for the keyboard itself.
+    inside.focus(Gdk.CURRENT_TIME)
+    (w.secret if w.person else w.other).grab_focus()
+    Gtk.main()
+
+
+main()

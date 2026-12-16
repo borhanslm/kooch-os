@@ -1,0 +1,12 @@
+#!/bin/sh
+# Live session only: opens the installer.
+[ -d /run/live ] || exit 1
+pgrep -x calamares >/dev/null && exit 0
+# live-build leaves this file behind, and it confuses the disk step.
+[ -e /etc/fstab ] && sudo mv /etc/fstab /etc/fstab.live
+xhost +si:localuser:root >/dev/null
+# Drawn by the processor: old graphics cards and virtual machines without 3D show the pages correctly.
+sudo env DISPLAY="$DISPLAY" LANG="$LANG" QT_QUICK_BACKEND=software QT_AUTO_SCREEN_SCALE_FACTOR=1 calamares
+xhost -si:localuser:root >/dev/null
+[ -e /etc/fstab.live ] && sudo mv /etc/fstab.live /etc/fstab
+exit 0

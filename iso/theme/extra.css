@@ -59,3 +59,10 @@ headerbar button.titlebutton.close:hover, headerbar button.titlebutton.maximize:
 headerbar button.titlebutton.close:active, headerbar button.titlebutton.maximize:active, headerbar button.titlebutton.minimize:active, .titlebar button.titlebutton.close:active, .titlebar button.titlebutton.maximize:active, .titlebar button.titlebutton.minimize:active { background-image: none; background-color: #3a4370; color: #ffffff; }
 headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover { background-color: #c8434f; }
 .thunar scrolledwindow.sidebar treeview.view:selected, .thunar scrolledwindow.sidebar treeview.view:active { background: #3a3658; color: #ffc49a; border-radius: 9px; }
+
+/* Lock screen: the same round shapes as the sign-in screen */
+#login_window { background-color: transparent; }
+#login_window #content_frame, #login_window #buttonbox_frame { background-color: transparent; border: 0; }
+#login_window entry { min-height: 42px; border-radius: 22px; padding: 0 18px; background-color: rgba(16, 21, 46, 0.85); border: 2px solid #ffc49a; color: #ffffff; }
+#login_window button { border-radius: 18px; min-height: 34px; padding: 0 18px; }
+#login_window label { color: #ffffff; }

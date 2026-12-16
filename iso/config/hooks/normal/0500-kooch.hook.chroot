@@ -38,31 +38,19 @@ for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/themes/Kooch-Da
   test -s "$f"
 done
 gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
-chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session /usr/bin/kooch-install-icon
+chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session /usr/bin/kooch-install-icon /usr/bin/kooch-install /usr/bin/kooch-greeter /usr/bin/kooch-greeter-session
 
-# Installer under our own name
-b=/etc/calamares/branding
-cp -n $b/debian/* $b/kooch/
-sed -i \
-  -e 's/^componentName:.*/componentName:   kooch/' \
-  -e 's/^\( *\)productName:.*/\1productName:         KoochOS/' \
-  -e 's/^\( *\)shortProductName:.*/\1shortProductName:    KoochOS/' \
-  -e 's/^\( *\)version:.*/\1version:             0.5/' \
-  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.5/' \
-  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.5/' \
-  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.5/' \
-  -e 's/^\( *\)bootloaderEntryName:.*/\1bootloaderEntryName: KoochOS/' \
-  -e '/supportUrl\|knownIssuesUrl\|releaseNotesUrl\|donateUrl\|productUrl\|productWelcome/d' \
-  -e 's/"debian-logo.png"/"kooch.svg"/' \
-  -e 's/SidebarBackground:.*/SidebarBackground:    "#151b34"/' \
-  -e 's/SidebarBackgroundCurrent:.*/SidebarBackgroundCurrent: "#3a3658"/' \
-  -e 's/SidebarTextCurrent:.*/SidebarTextCurrent:   "#ffc49a"/' $b/kooch/branding.desc
-cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch/kooch.svg
-sed -i 's/^branding:.*/branding: kooch/' /etc/calamares/settings.conf
+# The Kooch installer: our own pages (etc/calamares) on the Calamares engine
+b=/etc/calamares/branding/kooch
+sed -i 's/@VERSION@/0.5/' $b/branding.desc
+cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch.svg
+for f in $b/{welcomeq,localeq,usersq,summaryq,finishedq,show,calamares-sidebar,calamares-navigation}.qml /usr/share/calamares/lang/calamares_{fa,en}.qm; do test -s $f; done
 grep -q '^branding: kooch' /etc/calamares/settings.conf
-# Ask once more before anything is erased.
-sed -i 's/^prompt-install:.*/prompt-install: true/' /etc/calamares/settings.conf
 grep -q '^prompt-install: true' /etc/calamares/settings.conf
+# Debian's versions of the pages we replaced
+rm -f /etc/calamares/modules/{welcome,users,finished}.conf
+sed -i 's/^Exec=.*/Exec=kooch-install/' /usr/share/applications/calamares-install-debian.desktop
+grep -q '^Exec=kooch-install' /usr/share/applications/calamares-install-debian.desktop
 
 # Tray helpers that cost memory all day stay available from the menu instead.
 for a in blueman print-applet; do
@@ -92,8 +80,8 @@ sed -i 's/^\(NotShowIn=.*\)XFCE;/\1/' /etc/xdg/autostart/lxpolkit.desktop
 if grep '^NotShowIn' /etc/xdg/autostart/lxpolkit.desktop | grep -q XFCE; then exit 1; fi
 # This service only guards shutdown during an update; the timers do the updating without it.
 systemctl disable unattended-upgrades.service
-python3 -c "import gi; gi.require_version('Gtk', '3.0')"
-python3 -m py_compile /usr/bin/kooch-menu && rm -rf /usr/bin/__pycache__
+python3 -c "import cairo, gi; gi.require_version('Gtk', '3.0'); gi.require_version('LightDM', '1')"
+python3 -m py_compile /usr/bin/kooch-menu /usr/bin/kooch-greeter && rm -rf /usr/bin/__pycache__
 
 # Printing starts when something prints, not at every boot.
 systemctl disable cups.service cups.path || true

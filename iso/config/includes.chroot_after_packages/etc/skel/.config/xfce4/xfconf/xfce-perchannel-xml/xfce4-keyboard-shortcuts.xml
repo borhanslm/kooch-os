@@ -3,7 +3,7 @@
   <property name="commands" type="empty">
     <property name="custom" type="empty">
       <property name="override" type="bool" value="true"/>
-      <property name="Super_L" type="string" value="kooch-menu"/>
+      <property name="&lt;Alt&gt;F1" type="string" value="kooch-menu"/>
       <property name="&lt;Super&gt;e" type="string" value="thunar"/>
       <property name="&lt;Super&gt;r" type="string" value="xfce4-appfinder --collapsed"/>
       <property name="&lt;Super&gt;l" type="string" value="xflock4"/>

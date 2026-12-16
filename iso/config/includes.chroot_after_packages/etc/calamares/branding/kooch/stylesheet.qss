@@ -25,3 +25,23 @@ QRadioButton::indicator:checked, QCheckBox::indicator:checked { border: 2px soli
 /* These legends are painted in fixed black, so they get a light backing */
 PartitionLabelsView { background-color: #d5d9ee; border-radius: 9px; }
 #sidebarApp QListView { border: 0; border-radius: 0; padding: 0; }
+
+/* The disk page belongs to the engine. These rules turn its plain list into our cards. */
+BootInfoWidget, DeviceInfoWidget { max-width: 0px; max-height: 0px; }
+#m_drivesLabel { font-size: 25px; font-weight: bold; margin: 14px 35px 6px 35px; }
+#m_messageLabel { color: #b9c0de; font-size: 15px; margin: 2px 35px 10px 35px; }
+#m_itemsScrollArea { margin: 6px 35px 0px 35px; background: transparent; }
+Calamares--Widgets--PrettyRadioButton { background: transparent; }
+Calamares--Widgets--PrettyRadioButton QRadioButton { qproperty-iconSize: 0px; padding: 0px 2px 10px 2px; }
+Calamares--Widgets--ClickableLabel { background-color: #262e54; border-radius: 13px; padding: 12px 18px; margin-bottom: 10px; font-size: 15px; }
+Calamares--Widgets--ClickableLabel:hover { background-color: #2d3661; }
+#m_selectLabel, #m_efiLabel, #m_reuseHomeCheckBox { margin: 4px 35px; }
+#m_previewBeforeLabel, #m_previewAfterLabel { color: #b9c0de; margin: 0px 35px; }
+#EncryptWidget, #m_encryptCheckBox { margin: 2px 13px; }
+#hLine { max-height: 0px; border: 0; }
+/* Questions such as "Start installing?" */
+QMessageBox QLabel { font-size: 15px; }
+QTabWidget::pane { border: 0; }
+#slideshow QToolBar { max-width: 0px; max-height: 0px; }
+#exec-message { color: #b9c0de; margin: 4px 35px; }
+#exec-progress { margin: 0px 35px; }

@@ -1,0 +1,4 @@
+[Desktop Entry]
+Name=Kooch sign-in screen
+Exec=kooch-greeter-session
+Type=Application

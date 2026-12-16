@@ -28,6 +28,14 @@ MESSAGES = {
         'Panel': 'نوار', 'Pane_l': '_نوار', 'Add _New Items...': 'افزودن _چیز تازه…', 'Add New Items': 'افزودن چیز تازه', 'Panel Pr_eferences...': '_تنظیمات نوار…', 'Panel Preferences': 'تنظیمات نوار', 'Log _Out': '_خروج از حساب', 'Log _Out...': '_خروج از حساب…', 'Log Out': 'خروج از حساب', 'Log Out...': 'خروج از حساب…', 'Lock Screen': 'قفل صفحه', 'Loc_k Screen': '_قفل صفحه', 'Restart': 'راه‌اندازی دوباره', 'Restarting...': 'در حال راه‌اندازی دوباره…', 'Shut Down': 'خاموش کردن', 'Shut _Down': '_خاموش کردن', 'Suspend': 'خواب', 'Sus_pend': '_خواب', 'Hibernate': 'خواب عمیق', 'Switch User': 'تغییر کاربر', 'Show Desktop': 'نمایش میزکار', 'Remove': 'برداشتن', 'Quit': 'خروج', 'About': 'درباره', 'Desktop': 'میزکار',
         'Minimize Window': 'کوچک کردن پنجره', 'Close Window': 'بستن پنجره', 'Ma_ximize All': '_بزرگ کردن همه', 'Mi_nimize All': '_کوچک کردن همه', 'Un_minimize All': 'باز کردن _همه', 'No Windows': 'پنجره‌ای باز نیست', 'Calendar': 'تقویم', 'Clock': 'ساعت', 'Applications': 'برنامه‌ها', 'Applications Menu': 'منوی برنامه‌ها', 'Action Buttons': 'دکمه‌های خاموش و خروج', 'Session Menu': 'منوی نشست', 'Launcher': 'راه‌انداز', 'Separator': 'فاصله', 'Open Folder': 'باز کردن پوشه', 'Open in Terminal': 'باز کردن در ترمینال', 'Appearance': 'ظاهر', 'General': 'عمومی', 'Icon': 'آیکون', 'Icons': 'آیکون‌ها', 'Always': 'همیشه', 'Never': 'هرگز', 'Automatic': 'خودکار', 'Horizontal': 'افقی', 'Dark mode': 'حالت تیره', 'Format:': 'قالب:', 'Font:': 'فونت:',
     },
+    'xfce4-screensaver': {
+        '_Unlock': 'باز کردن _قفل', '_Cancel': '_انصراف', '_Switch User': '_کاربر دیگر', '_Log Out': '_خروج', 'Enter your password': 'رمزتان را بنویسید', 'You have the Caps Lock key on.': 'Caps Lock روشن است.', 'Checking...': 'بررسی…', 'Authentication failed.': 'رمز درست نیست.', 'Incorrect password.': 'رمز درست نیست. یک بار دیگر بنویسید.', 'Time has expired.': 'وقت تمام شد.', 'Password:': 'رمز:',
+        # No month names here: this program only knows the Gregorian calendar.
+        'Date\x04%A, %B %e   %H:%M': '%H:%M',
+    },
+    'calamares-python': {
+        'Filling up filesystems.': 'فایل‌های کوچ روی دیسک کپی می‌شوند…', 'Mounting partitions.': 'آماده کردن دیسک…', 'Writing fstab.': 'ثبت بخش‌های دیسک…', 'Configuring locales.': 'تنظیم زبان‌ها…', 'Configure GRUB.': 'تنظیم منوی روشن شدن…', 'Install bootloader.': 'نصب منوی روشن شدن…', 'Configuring initramfs.': 'آماده کردن برای روشن شدن…', 'Setting hardware clock.': 'تنظیم ساعت…', 'Saving network configuration.': 'نگه داشتن تنظیم شبکه…', 'Install packages.': 'پاک کردن ابزارهای نصب…',
+    },
 }
 
 CATEGORIES = {'accessories': 'ابزارهای دم‌دست', 'development': 'برنامه‌نویسی', 'education': 'آموزش', 'games': 'بازی', 'graphics': 'عکس و گرافیک', 'hardware': 'سخت‌افزار', 'multimedia': 'صدا و ویدئو', 'network': 'اینترنت', 'office': 'کار اداری', 'other': 'چیزهای دیگر', 'personal': 'شخصی', 'science': 'علمی', 'screensavers': 'محافظ صفحه', 'settings': 'تنظیمات', 'system': 'سیستم'}

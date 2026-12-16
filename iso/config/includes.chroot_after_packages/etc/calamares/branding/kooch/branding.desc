@@ -1,0 +1,28 @@
+---
+componentName:   kooch
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: normal
+# From 1024 pixels on, the side panel has room for the names of the steps.
+windowSize: 1024px,660px
+windowPlacement: center
+sidebar: qml
+navigation: qml
+strings:
+    productName:         KoochOS
+    shortProductName:    KoochOS
+    version:             @VERSION@
+    shortVersion:        @VERSION@
+    versionedName:       KoochOS @VERSION@
+    shortVersionedName:  KoochOS @VERSION@
+    bootloaderEntryName: KoochOS
+images:
+    productLogo:         "kooch.svg"
+    productIcon:         "kooch.svg"
+slideshow:               "show.qml"
+slideshowAPI: 2
+style:
+   SidebarBackground:    "#151b34"
+   SidebarText:          "#FFFFFF"
+   SidebarTextCurrent:   "#ffc49a"
+   SidebarBackgroundCurrent: "#3a3658"

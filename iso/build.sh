@@ -14,6 +14,9 @@ cd "$WORK/lb"
 # A failed build can leave /dev or /proc mounted inside chroot: unmount first, never delete across mounts.
 awk -v d="$WORK/lb/" 'index($2, d) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount
 rm -rf --one-file-system config auto local chroot binary .build
+# Left behind when the power goes out during a build.
+find cache -maxdepth 2 -name '.lock' -delete 2>/dev/null || true
+rm -f .lock
 
 lb config noauto \
   --distribution trixie \
@@ -58,6 +61,21 @@ cp -r "$T/out/usr" "$T/out/etc" $root/
 cp "$SRC/theme/dawn.jpg" $root/usr/share/backgrounds/kooch/
 cp "$SRC"/l10n/*.py $root/usr/share/kooch/l10n/
 cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
+# Boot menu of the installed computer: the same picture and colours as the USB stick.
+mkdir -p $root/usr/share/grub/themes/kooch
+cp "$T/out/boot-splash.png" $root/usr/share/grub/themes/kooch/splash.png
+sed 's#"../splash.png"#"splash.png"#' config/bootloaders/grub-pc/live-theme/theme.txt > $root/usr/share/grub/themes/kooch/theme.txt
+
+# Plain Persian and English words for the installer pages that belong to the engine.
+# The sentences come from the source of the same Calamares version that gets installed.
+I=$TMPDIR/calamares
+rm -rf "$I"
+mkdir -p "$I/ts" $root/usr/share/calamares/lang
+(cd "$I" && apt-get source --download-only calamares && dpkg-source -x calamares_*.dsc src)
+python3 "$SRC/installer/words.py" "$I/src/lang" "$I/ts"
+LC_ALL=C.UTF-8 /usr/lib/qt6/bin/lrelease -silent "$I"/ts/calamares_fa.ts "$I"/ts/calamares_en.ts
+cp "$I"/ts/*.qm $root/usr/share/calamares/lang/
+
 chmod 755 $root/usr/bin/*
 find $root -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +
 find $root -type d -exec chmod 755 {} +

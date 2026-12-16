@@ -50,7 +50,7 @@ const firmware = () => {
   sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd ${vars}`);
   return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
 };
-const common = (memory) => ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+const common = (memory) => ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
   '-nic', 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
   '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
 function launch(args) {

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Nobody may be locked out of the computer: if our sign-in screen fails in any way, the plain one opens.
+/usr/bin/kooch-greeter &
+child=$!
+trap 'kill "$child" 2>/dev/null; exit 0' TERM INT HUP
+wait "$child" && exit 0
+exec /usr/sbin/lightdm-gtk-greeter
