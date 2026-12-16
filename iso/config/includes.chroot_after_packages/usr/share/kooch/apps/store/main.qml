@@ -175,6 +175,13 @@ QQC.ApplicationWindow {
                         text: up.job ? win.t("در حال به‌روزرسانی", "Updating") : store.checking ? win.t("در حال بررسی…", "Checking…") : !store.updates.known ? win.t("به‌روزرسانی", "Updates")
                             : up.total === 0 ? win.t("همه‌چیز به‌روز است", "Everything is up to date") : win.t(win.num(up.total) + " به‌روزرسانی آماده است", up.total + " updates are ready") }
                     T { opacity: 0.8; font.pixelSize: win.u * 0.85; text: win.t("سیستم، برنامه‌ها و اصلاح‌های امنیتی با هم.", "System, programs and security fixes together.") }
+                    Rectangle {
+                        visible: store.restartNeeded && !up.job; Layout.fillWidth: true; implicitHeight: again.implicitHeight + win.u * 1.2; radius: 14
+                        color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.neutralTextColor, 0.18))
+                        RowLayout { id: again; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 0.8 }
+                            T { text: win.t("یک به‌روزرسانی مهم نصب شده و بعد از راه‌اندازی دوباره کامل می‌شود. عجله‌ای نیست؛ اول کارتان را ذخیره کنید.", "An important update is installed and takes effect after a restart. No hurry; save your work first.") }
+                            Pill { text: win.t("راه‌اندازی دوباره", "Restart now"); onClicked: store.restart() } }
+                    }
                     QQC.ProgressBar { Layout.fillWidth: true; visible: !!up.job; value: up.job ? up.job.progress : 0 }
                     RowLayout {
                         Pill { main: true; visible: up.total > 0 && !up.job; text: win.t("به‌روزرسانی همه", "Update all"); onClicked: store.updateAll() }

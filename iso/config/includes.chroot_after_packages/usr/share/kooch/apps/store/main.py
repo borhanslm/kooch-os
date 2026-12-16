@@ -3,6 +3,8 @@
   main.py [--updates|--swap|--packages|--mine]   opens that page
   main.py --search=WORDS                          opens with that search
 """
+import platform
+import subprocess
 import sys
 import threading
 import traceback
@@ -82,6 +84,17 @@ class Store(QObject):
     @pyqtProperty('QVariant', notify=updatesReady)
     def updates(self):
         return self._updates
+
+    @pyqtProperty(bool, notify=updatesReady)
+    def restartNeeded(self):
+        """A newer kernel waits on the disk, or a package asked for a restart."""
+        ours = platform.release()
+        return not Path('/run/live').is_dir() and (Path('/run/reboot-required').exists() or any(
+            f.stat().st_mtime > Path('/proc/1').stat().st_mtime for f in Path('/boot').glob('initrd.img-*') if not f.name.endswith(ours)))
+
+    @pyqtSlot()
+    def restart(self):
+        subprocess.Popen(['systemctl', 'reboot'])
 
     @pyqtProperty(bool, notify=updatesReady)
     def checking(self):
