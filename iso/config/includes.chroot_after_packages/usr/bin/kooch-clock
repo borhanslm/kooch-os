@@ -2,7 +2,8 @@
 # Date and time for the top bar: Solar Hijri in Persian, Gregorian otherwise. Pure bash, so it costs almost nothing.
 # Usage: kooch-clock [YYYY MM DD HH MM]   (arguments are for tests)
 export TZ
-lang=${LC_TIME:-${LC_ALL:-$LANG}}
+# The calendar follows the language of the desktop, not the chosen number format.
+lang=${LC_ALL:-${LC_MESSAGES:-$LANG}}
 if [ $# -eq 5 ]; then y=$1 m=$2 d=$3 hh=$4 mm=$5; else printf -v now '%(%Y %m %d %H %M)T' -1; read -r y m d hh mm <<< "$now"; fi
 y=$((10#$y)) m=$((10#$m)) d=$((10#$d))
 

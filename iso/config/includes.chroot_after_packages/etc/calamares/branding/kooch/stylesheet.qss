@@ -1,0 +1,27 @@
+/* The Dawn look for the installer */
+* { font-family: Vazirmatn, Inter; font-size: 14px; }
+#mainApp, QWidget { background-color: #1c2340; color: #f2f3fb; }
+#sidebarApp, #sidebarApp QWidget { background-color: #151b34; }
+QLabel { background: transparent; }
+QPushButton { background-color: #2a3258; color: #f2f3fb; border: 0; border-radius: 10px; padding: 9px 20px; min-width: 64px; }
+QPushButton:hover { background-color: #3a4370; }
+QPushButton:disabled { background-color: #222a4c; color: #7680ad; }
+QPushButton:focus { border: 2px solid #ffc49a; padding: 7px 18px; }
+QLineEdit, QComboBox, QSpinBox, QListView, QTreeView, QTextEdit, QPlainTextEdit { background-color: #151b34; color: #f2f3fb; border: 1px solid #46507f; border-radius: 9px; padding: 6px 10px; selection-background-color: #ffc49a; selection-color: #231d38; }
+QLineEdit:focus, QComboBox:focus { border: 1px solid #ffc49a; }
+QComboBox::drop-down { border: 0; width: 28px; }
+QComboBox QAbstractItemView { background-color: #222a4c; color: #f2f3fb; selection-background-color: #3a3658; selection-color: #ffffff; }
+QListView::item:selected, QTreeView::item:selected { background-color: #3a3658; color: #ffffff; }
+QProgressBar { background-color: #151b34; border: 0; border-radius: 6px; height: 12px; text-align: center; color: #f2f3fb; }
+QProgressBar::chunk { background-color: #ffc49a; border-radius: 6px; }
+QScrollBar { background: transparent; width: 10px; height: 10px; }
+QScrollBar::handle { background: #46507f; border-radius: 5px; min-height: 24px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QToolTip { background-color: #222a4c; color: #f2f3fb; border: 1px solid #46507f; }
+QRadioButton::indicator, QCheckBox::indicator { width: 18px; height: 18px; border: 2px solid #aeb5d6; background-color: #151b34; }
+QRadioButton::indicator { border-radius: 11px; }
+QCheckBox::indicator { border-radius: 6px; }
+QRadioButton::indicator:checked, QCheckBox::indicator:checked { border: 2px solid #ffc49a; background-color: #ffc49a; }
+/* These legends are painted in fixed black, so they get a light backing */
+PartitionLabelsView { background-color: #d5d9ee; border-radius: 9px; }
+#sidebarApp QListView { border: 0; border-radius: 0; padding: 0; }

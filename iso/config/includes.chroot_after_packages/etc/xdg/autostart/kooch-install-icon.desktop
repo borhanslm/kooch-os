@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Install icon
+Name[fa]=آیکون نصب
+Exec=kooch-install-icon
+NoDisplay=true

@@ -13,17 +13,17 @@ rm -rf /usr/share/kooch/l10n
 # live-build writes a regular /etc/os-release of its own, so both places are set.
 dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="KoochOS 0.4 (test)"
+PRETTY_NAME="KoochOS 0.5 (test)"
 NAME="KoochOS"
-VERSION_ID="0.4"
-VERSION="0.4 (test)"
+VERSION_ID="0.5"
+VERSION="0.5 (test)"
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie
 ID=kooch
 ID_LIKE=debian
 EOF
 cp --remove-destination /usr/lib/os-release /etc/os-release
-printf 'KoochOS 0.4 \\n \\l\n\n' > /etc/issue
+printf 'KoochOS 0.5 \\n \\l\n\n' > /etc/issue
 
 # Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
 wall=/usr/share/backgrounds/kooch/dawn.jpg
@@ -38,19 +38,19 @@ for f in /usr/share/themes/Kooch-Dawn/gtk-3.0/gtk.css /usr/share/themes/Kooch-Da
   test -s "$f"
 done
 gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
-chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session
+chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-menu /usr/bin/kooch-session /usr/bin/kooch-install-icon
 
 # Installer under our own name
 b=/etc/calamares/branding
-cp -r $b/debian $b/kooch
+cp -n $b/debian/* $b/kooch/
 sed -i \
   -e 's/^componentName:.*/componentName:   kooch/' \
   -e 's/^\( *\)productName:.*/\1productName:         KoochOS/' \
   -e 's/^\( *\)shortProductName:.*/\1shortProductName:    KoochOS/' \
-  -e 's/^\( *\)version:.*/\1version:             0.4/' \
-  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.4/' \
-  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.4/' \
-  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.4/' \
+  -e 's/^\( *\)version:.*/\1version:             0.5/' \
+  -e 's/^\( *\)shortVersion:.*/\1shortVersion:        0.5/' \
+  -e 's/^\( *\)versionedName:.*/\1versionedName:       KoochOS 0.5/' \
+  -e 's/^\( *\)shortVersionedName:.*/\1shortVersionedName:  KoochOS 0.5/' \
   -e 's/^\( *\)bootloaderEntryName:.*/\1bootloaderEntryName: KoochOS/' \
   -e '/supportUrl\|knownIssuesUrl\|releaseNotesUrl\|donateUrl\|productUrl\|productWelcome/d' \
   -e 's/"debian-logo.png"/"kooch.svg"/' \
@@ -60,6 +60,9 @@ sed -i \
 cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch/kooch.svg
 sed -i 's/^branding:.*/branding: kooch/' /etc/calamares/settings.conf
 grep -q '^branding: kooch' /etc/calamares/settings.conf
+# Ask once more before anything is erased.
+sed -i 's/^prompt-install:.*/prompt-install: true/' /etc/calamares/settings.conf
+grep -q '^prompt-install: true' /etc/calamares/settings.conf
 
 # Tray helpers that cost memory all day stay available from the menu instead.
 for a in blueman print-applet; do
@@ -80,7 +83,7 @@ systemctl disable fwupd-refresh.timer || true
 systemctl disable snapd.service
 systemctl enable snapd.socket
 # Started by hand or by the settings panel, never at log-in
-for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart; do
+for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart calamares-desktop-icon; do
   f=/etc/xdg/autostart/$a.desktop
   if [ -f $f ] && ! grep -q '^Hidden=true' $f; then sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f; fi
 done

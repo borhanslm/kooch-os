@@ -1,0 +1,15 @@
+#!/bin/sh
+# Live session only: puts a trusted "Install KoochOS" icon on the desktop.
+# Debian's own script looks for ~/Desktop, so in Persian the icon was reported as untrusted.
+src=/usr/share/applications/calamares-install-debian.desktop
+[ -f "$src" ] && [ -d /run/live ] || exit 0
+desktop=$(xdg-user-dir DESKTOP)
+mkdir -p "$desktop"
+icon="$desktop/calamares-install-debian.desktop"
+cp "$src" "$icon" && chmod +x "$icon" || exit 1
+for _ in 1 2 3 4 5; do
+  gio set --type=string "$icon" metadata::trusted true 2>/dev/null &&
+    gio set --type=string "$icon" metadata::xfce-exe-checksum "$(sha256sum "$icon" | cut -f1 -d' ')" && break
+  sleep 1
+done
+touch "$icon"

@@ -1,5 +1,7 @@
 // A test machine that stays up, for trying changes without building a new ISO.
 //   node vm.mjs start [iso] [memoryMB] [fa|en] | ask "<command as root>" | user "<command in the desktop session>" | key <qemu key>... | type <text> | shot <name> | stop
+// click <x> <y> uses screen pixels of the last screenshot (1280x800).
+// DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
 import { spawn, execFileSync } from 'node:child_process';
 import { connect } from 'node:net';
@@ -41,16 +43,46 @@ tr '\\0' '\\n' < /proc/$(pgrep -u kooch -x xfce4-session | head -1)/environ | gr
 mapfile -t vars < /run/ku.env
 cd /home/kooch && runuser -u kooch -- env "\${vars[@]}" bash /run/ku.sh`;
 
-async function start([iso = `${OUT}/kooch-0.4-amd64.iso`, memory = '2048', lang = 'fa']) {
+const disk = process.env.DISK ? ['-drive', `file=${process.env.DISK},format=raw,if=virtio,cache=unsafe`] : [];
+const firmware = () => {
+  if (!process.env.UEFI) return [];
+  const vars = `${process.env.DISK}.vars`;
+  sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd ${vars}`);
+  return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
+};
+const common = (memory) => ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+  '-nic', 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
+  '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
+function launch(args) {
+  const log = openSync(`${RUN}/log`, 'a');
+  spawn('qemu-system-x86_64', args, { detached: true, stdio: ['ignore', log, log] }).unref();
+}
+async function boot([memory = '2048']) {
+  rmSync(RUN, { recursive: true, force: true });
+  mkdirSync(RUN); mkdirSync(SHARE, { recursive: true });
+  launch(common(memory));
+}
+const click = ([x, y]) => new Promise((resolve, reject) => {
+  const s = connect(`${RUN}/qmp`);
+  const axis = (a, v, max) => ({ type: 'abs', data: { axis: a, value: Math.round(v / max * 32767) } });
+  const button = (down) => ({ type: 'btn', data: { button: 'left', down } });
+  const send = (events) => s.write(`${JSON.stringify({ execute: 'input-send-event', arguments: { events } })}\n`);
+  s.on('error', reject); s.resume();
+  s.on('connect', async () => {
+    s.write('{"execute":"qmp_capabilities"}\n'); await pause(0.2);
+    send([axis('x', x, 1280), axis('y', y, 800)]); await pause(0.3);
+    send([button(true)]); await pause(0.08); send([button(false)]); await pause(0.3);
+    s.end(); resolve();
+  });
+});
+
+async function start([iso = `${OUT}/kooch-0.5-amd64.iso`, memory = '2048', lang = 'fa']) {
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
   sh(`modprobe kvm_intel; xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
   const append = `boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=${lang === 'fa' ? 'fa_IR' : 'en_US'}.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran systemd.debug_shell=ttyS0`;
-  const log = openSync(`${RUN}/log`, 'a');
-  spawn('qemu-system-x86_64', ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', '2', '-cdrom', iso,
-    '-kernel', sh(`ls ${RUN}/live/vmlinuz*`).trim(), '-initrd', sh(`ls ${RUN}/live/initrd*`).trim(), '-append', append, '-vga', 'std', '-display', 'none',
-    '-nic', 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`,
-    '-monitor', `unix:${RUN}/mon,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`], { detached: true, stdio: ['ignore', log, log] }).unref();
+  const direct = process.env.UEFI ? ['-boot', 'd'] : [];
+  launch([...common(memory), '-cdrom', iso, '-kernel', sh(`ls ${RUN}/live/vmlinuz*`).trim(), '-initrd', sh(`ls ${RUN}/live/initrd*`).trim(), '-append', append, ...direct]);
   for (let i = 0; i < 40; i++) {
     await pause(3);
     try {
@@ -71,11 +103,11 @@ async function shot(name) {
 }
 
 const actions = {
-  start, shot: ([n]) => shot(n),
+  start, boot, click, shot: ([n]) => shot(n),
   ask: async ([c]) => console.log(await ask(c)),
   user: async ([c]) => console.log(await ask(session(c))),
   key: async (keys) => { for (const k of keys) { await monitor(`sendkey ${k}`); await pause(0.15); } },
-  type: async ([t]) => { for (const c of t) await monitor(`sendkey ${{ ' ': 'spc', '+': 'shift-equal', '*': 'shift-8' }[c] ?? c}`); },
+  type: async ([t]) => { for (const c of t) await monitor(`sendkey ${{ ' ': 'spc', '+': 'shift-equal', '*': 'shift-8', '-': 'minus', '.': 'dot', '/': 'slash' }[c] ?? c}`); },
   wait: ([s]) => pause(Number(s)),
   stop: () => monitor('quit'),
 };
