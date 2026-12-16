@@ -3,6 +3,7 @@ import re
 import socket
 import subprocess
 import threading
+import time
 import urllib.request
 
 FLAG = '/etc/NetworkManager/conf.d/90-kooch-switch.conf'
@@ -46,6 +47,14 @@ def resolves(name):
         return False
 
 
+def page():
+    try:
+        with urllib.request.urlopen(TEST, timeout=4) as r:
+            return 'good' if b'NetworkManager is online' in r.read(300) else 'login'
+    except OSError:
+        return ''
+
+
 def diagnose():
     """One word for what is wrong. Asks only when somebody looks: first the modem, then the internet, then names."""
     devices = rows('-f', 'DEVICE,TYPE,STATE', 'device')
@@ -57,29 +66,32 @@ def diagnose():
         return ('no-device' if not any(t in ('wifi', 'ethernet', 'gsm') for _, t, _ in devices) else 'not-connected'), None
     if not now['gateway']:
         return 'no-address', now
-    # All questions at once, and nobody waits longer than six seconds for a name service that is silent.
-    with_names = threading.Thread(target=lambda: found.append(resolves('deb.debian.org')), daemon=True)
-    found, open_ = [], []
-    tries = [threading.Thread(target=lambda h=h, p=p: open_.append(reach(h, p)), daemon=True) for h, p in (('1.1.1.1', 443), ('9.9.9.9', 443), ('8.8.8.8', 53))]
-    for x in (with_names, *tries):
-        x.start()
-    with_names.join(6)
-    for x in tries:
-        x.join(3)
-    outside, names = any(open_), any(found)
-    if outside and names:
+    # All questions at once. Good news ends the waiting; bad news is certain after five seconds.
+    got = {}
+
+    def ask(key, question):
+        def run():
+            got[key] = question()
+        threading.Thread(target=run, daemon=True).start()
+    ask('names', lambda: resolves('deb.debian.org'))
+    ask('page', page)
+    for i, (h, p) in enumerate((('1.1.1.1', 443), ('9.9.9.9', 443), ('8.8.8.8', 53))):
+        ask(i, lambda h=h, p=p: reach(h, p))
+    ask('modem', lambda: subprocess.run(['ping', '-n', '-c', '2', '-W', '1', now['gateway']], capture_output=True).returncode == 0
+        or reach(now['gateway'], 80, 1.5) or reach(now['gateway'], 53, 1.5))
+    end = time.monotonic() + 5
+    while time.monotonic() < end and len(got) < 6:
+        if got.get('names') and any(got.get(i) for i in range(3)):
+            return 'good', now
+        time.sleep(0.05)
+    outside = any(got.get(i) for i in range(3))
+    if outside and got.get('names'):
         return 'good', now
-    if names:  # a modem that answers every name with its own log-in page
-        try:
-            with urllib.request.urlopen(TEST, timeout=2) as r:
-                page = r.read(300)
-                return ('good' if b'NetworkManager is online' in page else 'login'), now
-        except OSError:
-            pass
+    if got.get('page'):  # 'login' is a modem that answers every address with its own log-in page
+        return got['page'], now
     if outside:
         return 'names', now
-    ping = subprocess.run(['ping', '-n', '-c', '2', '-W', '1', now['gateway']], capture_output=True).returncode == 0
-    return ('modem-no-internet' if ping or reach(now['gateway'], 80, 1.5) or reach(now['gateway'], 53, 1.5) else 'modem-silent'), now
+    return ('modem-no-internet' if got.get('modem') else 'modem-silent'), now
 
 
 def seen():
