@@ -4,6 +4,7 @@
 // click <x> <y> uses screen pixels of the last screenshot (1280x800).
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // SECURE=1 turns Secure Boot on with Microsoft's keys (with UEFI=1). OFFLINE=1 takes the network away. "plain [iso] [memoryMB]" starts the ISO through its own boot menu.
+// APPEND adds kernel options to "start", for example nomodeset.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
 import { spawn, execFileSync } from 'node:child_process';
 import { connect } from 'node:net';
@@ -98,13 +99,13 @@ async function start([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096', lang 
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true }); mkdirSync(`${OUT}/shots`, { recursive: true });
   sh(`modprobe kvm_intel; xorriso -osirrox on -indev ${iso} -extract /live ${RUN}/live 2>/dev/null; rm -f ${RUN}/live/*.squashfs`);
-  const append = `boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=${lang === 'fa' ? 'fa_IR' : 'en_US'}.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran systemd.debug_shell=ttyS0`;
+  const append = `boot=live components quiet username=kooch user-fullname=Kooch hostname=kooch locales=${lang === 'fa' ? 'fa_IR' : 'en_US'}.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle timezone=Asia/Tehran systemd.debug_shell=ttyS0 ${process.env.APPEND || ''}`;
   const direct = process.env.UEFI ? ['-boot', 'd'] : [];
   launch([...common(memory), '-cdrom', iso, '-kernel', sh(`ls ${RUN}/live/vmlinuz*`).trim(), '-initrd', sh(`ls ${RUN}/live/initrd*`).trim(), '-append', append, ...direct]);
   for (let i = 0; i < 60; i++) {
     await pause(3);
     try {
-      if ((await ask('pgrep -x plasmashell || echo no', 5)).trim() !== 'no') {
+      if ((await ask(process.env.APPEND ? 'pgrep lightdm || echo no' : 'pgrep -x plasmashell || echo no', 5)).trim() !== 'no') {
         await ask('stty -echo cols 200; modprobe 9pnet_virtio; mkdir -p /mnt/share; mount -t 9p -o trans=virtio,version=9p2000.L share /mnt/share', 15);
         return console.log(`desktop up after about ${(i + 1) * 3}s`);
       }

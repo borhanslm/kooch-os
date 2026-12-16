@@ -68,7 +68,7 @@ done
 # Firewall on from the first boot: nothing comes in unless asked for, everything may go out.
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 systemctl enable ufw.service
-systemctl enable kooch-restore.timer
+systemctl enable kooch-restore.timer kooch-graphics.service
 python3 -m py_compile /usr/share/kooch/apps/*/*.py /usr/share/kooch/apps/kit/__init__.py /usr/sbin/kooch-restore
 rm -rf /usr/sbin/__pycache__
 # Security updates install themselves; firmware is checked only when the user asks.

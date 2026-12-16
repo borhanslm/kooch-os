@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs before the sign-in screen. The modern desktop (Wayland) needs a driver for the graphics card. When there is none,
+# because the card is too new or because "Safe graphics" was chosen, the same desktop starts the older way (X11).
+conf=/etc/lightdm/lightdm.conf.d/95-kooch-no-driver.conf
+udevadm settle --timeout=10
+if ls /dev/dri/card* >/dev/null 2>&1; then
+  rm -f $conf
+else
+  printf '[Seat:*]\nuser-session=plasmax11\nautologin-session=plasmax11\n' > $conf
+fi

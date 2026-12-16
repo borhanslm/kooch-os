@@ -4,6 +4,7 @@
 LightDM starts it through kooch-greeter-session, which opens the plain GTK greeter if this one stops with an error.
   kooch-greeter --demo   shows it in a normal session with invented people; the password is "kooch"
 """
+import glob
 import os
 import sys
 
@@ -406,6 +407,8 @@ class Greeter(Gtk.Window):
         if not daemon.get_is_authenticated():
             return self.refused()
         session = (self.person and self.person.session) or daemon.get_default_session_hint()
+        if session in ('plasma', 'plasmax11'):  # the remembered one may not fit the graphics driver of today
+            session = 'plasma' if glob.glob('/dev/dri/card*') else 'plasmax11'
         try:
             started = daemon.start_session_sync(session)
         except GLib.Error as e:

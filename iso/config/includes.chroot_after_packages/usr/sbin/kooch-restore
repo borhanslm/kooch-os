@@ -92,7 +92,8 @@ def make(reason):
 
 def before_packages():
     stamp = Path('/run/kooch-restore.stamp')
-    if Path('/run/live').is_dir() or (stamp.exists() and time.time() - stamp.stat().st_mtime < 600):
+    # /usr/share/kooch/boot exists only until the installation is finished.
+    if Path('/run/live').is_dir() or Path('/usr/share/kooch/boot').is_dir() or (stamp.exists() and time.time() - stamp.stat().st_mtime < 600):
         return
     make('update')
     stamp.touch()
