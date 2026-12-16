@@ -1,0 +1,22 @@
+[kwin]
+Overview=Meta+W	Meta+Tab,Meta+W,Toggle Overview
+Window Maximize=Meta+Up	Meta+PgUp,Meta+PgUp,Maximize Window
+Window Minimize=Meta+Down	Meta+PgDown,Meta+PgDown,Minimize Window
+Window Quick Tile Top=none,Meta+Up,Quick Tile Window to the Top
+Window Quick Tile Bottom=none,Meta+Down,Quick Tile Window to the Bottom
+_k_friendly_name=KWin
+
+[services][org.kde.krunner.desktop]
+_launch=Meta+R	Alt+Space	Alt+F2	Search
+
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc	Meta+Esc
+
+[services][org.kde.spectacle.desktop]
+RecordRegion=Meta+Shift+R
+
+[services][systemsettings.desktop]
+_launch=Meta+I	Tools
+
+[services][org.kooch.shortcuts.desktop]
+_launch=Meta+/

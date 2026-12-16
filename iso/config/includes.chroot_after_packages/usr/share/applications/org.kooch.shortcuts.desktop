@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Keyboard Shortcuts
+Name[fa]=میانبرهای کیبورد
+Comment=All shortcuts on one screen
+Comment[fa]=همه‌ی میانبرها در یک صفحه
+Exec=/usr/bin/python3 /usr/share/kooch/apps/shortcuts/main.py
+Icon=preferences-desktop-keyboard
+Categories=Utility;
+X-KDE-Shortcuts=Meta+/

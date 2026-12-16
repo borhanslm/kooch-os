@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kooch Store
+Name[fa]=فروشگاه کوچ
+Comment=Find and install programs
+Comment[fa]=پیدا کردن و نصب برنامه
+Exec=/usr/bin/python3 /usr/share/kooch/apps/store/main.py
+Icon=system-software-install
+Categories=System;
+Keywords=app;install;store;update;نصب;برنامه;دانلود;فروشگاه;به‌روزرسانی;

@@ -81,6 +81,8 @@ for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart calamare
 done
 # Flathub in the software centre. It only adds an address; nothing is downloaded until somebody installs an app.
 curl -fsSL --retry 3 -o /etc/flatpak/remotes.d/flathub.flatpakrepo --create-dirs https://dl.flathub.org/repo/flathub.flatpakrepo
+# Everybody must be able to read it, or neither store can reach Flathub.
+chmod 755 /etc/flatpak /etc/flatpak/remotes.d && chmod 644 /etc/flatpak/remotes.d/flathub.flatpakrepo
 # This service only guards shutdown during an update; the timers do the updating without it.
 systemctl disable unattended-upgrades.service
 python3 -c "import cairo, gi; gi.require_version('Gtk', '3.0'); gi.require_version('LightDM', '1')"

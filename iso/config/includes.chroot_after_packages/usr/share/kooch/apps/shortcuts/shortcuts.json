@@ -1,0 +1,10 @@
+[
+  {"fa": "شروع", "en": "Start", "keys": [
+    [["Win"], "منوی کوچ", "Kooch menu"], [["Win", "E"], "فایل‌ها", "Files"], [["Win", "I"], "تنظیمات", "Settings"], [["Win", "R"], "جست‌وجو و اجرا", "Search and run"], [["Win", "L"], "قفل صفحه", "Lock the screen"], [["Win", "/"], "همین راهنما", "This guide"]]},
+  {"fa": "پنجره‌ها", "en": "Windows", "keys": [
+    [["Win", "←"], "چسباندن به چپ", "Snap left"], [["Win", "→"], "چسباندن به راست", "Snap right"], [["Win", "↑"], "بزرگ کردن", "Maximize"], [["Win", "↓"], "کوچک کردن", "Minimize"], [["Win", "D"], "دیدن میزکار", "Show the desktop"], [["Alt", "Tab"], "پنجره‌ی بعدی", "Next window"], [["Win", "Tab"], "همه‌ی پنجره‌ها", "All windows"], [["Alt", "F4"], "بستن پنجره", "Close the window"]]},
+  {"fa": "کار روزمره", "en": "Every day", "keys": [
+    [["Alt", "Shift"], "زبان کیبورد", "Keyboard language"], [["Win", "V"], "تاریخچه‌ی کپی", "Clipboard history"], [["Win", "."], "ایموجی", "Emoji"], [["Win", "Shift", "S"], "عکس از بخشی از صفحه", "Capture part of the screen"], [["Print"], "عکس از صفحه", "Screenshot"], [["Win", "Shift", "R"], "فیلم از صفحه", "Record the screen"], [["Win", "P"], "نمایشگر دوم", "Second display"]]},
+  {"fa": "وقتی چیزی گیر کرد", "en": "When something is stuck", "keys": [
+    [["Ctrl", "Shift", "Esc"], "مدیر برنامه‌ها", "Task manager"], [["Ctrl", "Alt", "Del"], "خروج یا خاموش کردن", "Log out or shut down"], [["Ctrl", "Alt", "T"], "ترمینال", "Terminal"], [["Win", "+"], "ذره‌بین", "Magnifier"]]}
+]
