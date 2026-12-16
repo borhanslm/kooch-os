@@ -1,0 +1,73 @@
+#!/usr/bin/python3
+"""The parts of Kooch Update that need administrator rights (called through pkexec).
+
+  kooch-update auto on|off       security updates install themselves, or not
+  kooch-update driver nvidia     the maker's driver for NVIDIA cards; asks nvidia-detect which one fits
+  kooch-update driver broadcom   Wi-Fi cards of Broadcom that the kernel does not know
+A restore point is taken before packages change (see /etc/apt/apt.conf.d/80kooch-restore).
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+AUTO = Path('/etc/apt/apt.conf.d/20auto-upgrades')
+ENV = {**os.environ, 'DEBIAN_FRONTEND': 'noninteractive', 'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+
+
+def apt(*args):
+    print('+ apt-get', *args, flush=True)
+    r = subprocess.run(['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=120', '-o', 'APT::Install-Recommends=false', *args], env=ENV)
+    if r.returncode:
+        sys.exit(f'apt-get failed: {' '.join(args)}')
+
+
+def auto(on):
+    AUTO.write_text(f'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "{int(on)}";\n')
+
+
+def secure_boot():
+    return 'enabled' in subprocess.run(['mokutil', '--sb-state'], capture_output=True, text=True, env=ENV).stdout
+
+
+def driver(which):
+    if Path('/run/live').is_dir():
+        sys.exit('live')
+    if secure_boot():  # the kernel would refuse a driver that was built on this computer
+        sys.exit('secure-boot')
+    apt('update')
+    if which == 'nvidia':
+        apt('install', 'nvidia-detect')
+        said = subprocess.run(['nvidia-detect'], capture_output=True, text=True, env=ENV).stdout
+        print(said, flush=True)
+        fit = re.findall(r'^\s+(nvidia-[\w-]*driver)\s*$', said, re.M)
+        if not fit:
+            sys.exit('not-supported')
+        apt('-o', 'APT::Install-Recommends=true', 'install', 'linux-headers-amd64', fit[0])
+        # The modern desktop (Wayland) needs this.
+        Path('/etc/modprobe.d/kooch-nvidia.conf').write_text('options nvidia-drm modeset=1 fbdev=1\n')
+    else:
+        apt('install', 'linux-headers-amd64', 'broadcom-sta-dkms')
+    # A driver that could not be built must not stay: the computer would start without a picture or a network.
+    name = 'nvidia' if which == 'nvidia' else 'broadcom-sta'
+    state = subprocess.run(['dkms', 'status'], capture_output=True, text=True, env=ENV).stdout
+    print(state, flush=True)
+    if not re.search(rf'^{name}.*: installed', state, re.M):
+        Path('/etc/modprobe.d/kooch-nvidia.conf').unlink(missing_ok=True)
+        apt('purge', fit[0] if which == 'nvidia' else 'broadcom-sta-dkms')
+        apt('autoremove', '--purge')
+        sys.exit('not-built')
+    subprocess.run(['update-initramfs', '-u'], env=ENV)
+    Path('/run/reboot-required').touch()
+
+
+if os.geteuid() != 0:
+    sys.exit('Administrator rights are needed.')
+match sys.argv[1:]:
+    case ['auto', ('on' | 'off') as way]:
+        auto(way == 'on')
+    case ['driver', ('nvidia' | 'broadcom') as which]:
+        driver(which)
+    case _:
+        sys.exit(__doc__)

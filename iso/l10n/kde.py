@@ -2,19 +2,44 @@
 """Runs inside the system image: gives the KDE programs our Persian sentences and names.
 
 KDE's own Persian is far from complete. Their translations stay; ours fill the gaps.
-usage: kde.py [root]
+usage: kde.py [root] [--again]
+On an installed computer the package runs it with --again after every update, because an update brings the old files back.
+Files that did not change are left alone, and every file is exchanged in one step: running programs keep the one they use.
 """
 import glob
 import json
+import os
 import re
 import struct
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else '/')
+AGAIN = '--again' in sys.argv
+ROOT = Path(next((a for a in sys.argv[1:] if not a.startswith('-')), '/'))
 LOCALE = ROOT / 'usr/share/locale'
 PLURALS = b'Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n > 1);\n'
+
+
+def put(path, data):
+    data = data.encode() if isinstance(data, str) else data
+    if path.exists() and path.read_bytes() == data:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name('.' + path.name + '.kooch')
+    tmp.write_bytes(data)
+    tmp.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+    os.replace(tmp, path)
+
+
+def must(ok, why):
+    """In a build a surprise stops everything. On somebody's computer the rest must still be done."""
+    if not ok:
+        if AGAIN:
+            print('skipped:', why)
+        else:
+            sys.exit(why)
+    return ok
 
 
 def words(name):
@@ -49,8 +74,7 @@ def write_mo(path, cat):
     for _, v in items:
         strs += struct.pack('<2I', len(v), pos + len(blob))
         blob += v + b'\0'
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, pos) + ids + strs + blob)
+    put(path, struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, pos) + ids + strs + blob)
 
 
 # --- sentences ------------------------------------------------------------------------------
@@ -100,9 +124,9 @@ for f in glob.glob(str(ROOT / 'usr/share/polkit-1/actions/*.policy')):
         continue
     new = re.sub(r'( *)<message>([^<]*)</message>', lambda m: m[0] + (f'\n{m[1]}<message xml:lang="fa">{WHY[m[2]]}</message>' if m[2] in WHY else ''), text)
     if new != text:
-        Path(f).write_text(new, encoding='utf-8')
+        put(Path(f), new)
         asked += 1
-assert asked > 4 or ROOT != Path('/'), f'only {asked} policies got Persian'
+must(asked > 4 or AGAIN or ROOT != Path('/'), f'only {asked} policies got Persian')
 
 
 # --- names kept inside plugin files -----------------------------------------------------------
@@ -221,22 +245,27 @@ def patch_plugin(path):
         return False
     assert Cbor(new).read() == meta
     data[start:start + room] = new + bytes(room - len(new))
-    path.write_bytes(data)
+    put(path, bytes(data))
     return True
 
 
 done = []
 for pattern in ('plasma/kcms/**/*.so', 'plasma/applets/*.so', 'kcms/*.so', 'kf6/krunner/*.so'):
     for f in glob.glob(str(ROOT / 'usr/lib/x86_64-linux-gnu/qt6/plugins' / pattern), recursive=True):
-        if patch_plugin(Path(f)):
+        try:
+            hit = patch_plugin(Path(f))
+        except Exception as e:
+            must(False, f'{f}: {e}')
+            continue
+        if hit:
             done.append(Path(f).stem)
-assert len(done) > 40 or ROOT != Path('/'), f'only {len(done)} plugins got a name'
+must(len(done) > 40 or ROOT != Path('/'), f'only {len(done)} plugins got a name')
 print(f'names in plugins: {len(done)}')
 
 for f in glob.glob(str(ROOT / 'usr/share/plasma/plasmoids/*/metadata.json')):
     meta = json.loads(Path(f).read_text(encoding='utf-8'))
     if 'Name[fa]' not in meta['KPlugin'] and translate(meta['KPlugin']):
-        Path(f).write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding='utf-8')
+        put(Path(f), json.dumps(meta, ensure_ascii=False, indent=2))
 
 
 def desktop_name(path, fa, en=None):
@@ -245,7 +274,7 @@ def desktop_name(path, fa, en=None):
         text = re.sub(r'^Name=.*$', f'Name={en}', text, count=1, flags=re.M)
         text = re.sub(r'^Name\[en[^\]]*\]=.*\n', '', text, flags=re.M)
     text = re.sub(r'^Name\[fa[^\]]*\]=.*\n', '', text, flags=re.M)
-    path.write_text(re.sub(r'^Name=.*$', lambda m: f'{m[0]}\nName[fa]={fa}', text, count=1, flags=re.M), encoding='utf-8')
+    put(path, re.sub(r'^Name=.*$', lambda m: f'{m[0]}\nName[fa]={fa}', text, count=1, flags=re.M))
 
 
 # Settings pages have a second name in a .desktop file: the menu searches it and the first page shows it.
@@ -276,29 +305,32 @@ for name in ('org.kde.discover', 'org.kde.kdeconnect.sms', 'org.gnome.ColorProfi
     d = ROOT / f'usr/share/applications/{name}.desktop'
     if d.exists():
         text = re.sub(r'^NoDisplay=.*\n', '', d.read_text(encoding='utf-8'), flags=re.M)
-        d.write_text(text.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1), encoding='utf-8')
+        put(d, text.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1))
 
 # The lock screen speaks of a fingerprint and a smart card on every computer, with or without a reader. Both still work.
 m = ROOT / 'usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/MainBlock.qml'
 if m.exists():
     text = m.read_text(encoding='utf-8')
     new = re.sub(r'\n    FailableLabel \{\n        kind: ScreenLocker\.Authenticator\.(Fingerprint|Smartcard)\n[^}]*\}', '', text)
-    assert new.count('Authenticator.Fingerprint') + new.count('Authenticator.Smartcard') < text.count('Authenticator.Fingerprint') + text.count('Authenticator.Smartcard'), 'the lock screen has changed'
-    m.write_text(new, encoding='utf-8')
+    must(AGAIN or new != text, 'the lock screen has changed')
+    put(m, new)
 
 # The lock screen shows the date of the desktop calendar.
 c = ROOT / 'usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze/components'
 if c.is_dir():
     text = (c / 'Clock.qml').read_text(encoding='utf-8')
     old = 'Qt.formatDate(timeSource.data["Local"]["DateTime"], Qt.locale(), Locale.LongFormat)'
-    assert old in text, 'the lock screen clock has changed'
-    text = text.replace(old, 'root.day(timeSource.data["Local"]["DateTime"])')
-    text = text.replace('    id: root\n', '    id: root\n    function day(d) { if (Qt.locale().name.indexOf("fa") !== 0) return Qt.formatDate(d, Qt.locale(), Locale.LongFormat); const j = J.fromDate(d); '
-                        'return J.week[J.weekday(d)] + " " + J.fa(j.d) + " " + J.months[j.m - 1] + " " + J.fa(j.y) }\n', 1)
-    text = text.replace('import QtQuick 2.15\n', 'import QtQuick 2.15\nimport "jalali.js" as J\n', 1)
-    (c / 'Clock.qml').write_text(text, encoding='utf-8')
-    (c / 'jalali.js').write_bytes((ROOT / 'usr/share/plasma/plasmoids/org.kooch.clock/contents/code/jalali.js').read_bytes())
+    if 'root.day(' not in text and must(old in text, 'the lock screen clock has changed'):
+        text = text.replace(old, 'root.day(timeSource.data["Local"]["DateTime"])')
+        text = text.replace('    id: root\n', '    id: root\n    function day(d) { if (Qt.locale().name.indexOf("fa") !== 0) return Qt.formatDate(d, Qt.locale(), Locale.LongFormat); const j = J.fromDate(d); '
+                            'return J.week[J.weekday(d)] + " " + J.fa(j.d) + " " + J.months[j.m - 1] + " " + J.fa(j.y) }\n', 1)
+        text = text.replace('import QtQuick 2.15\n', 'import QtQuick 2.15\nimport "jalali.js" as J\n', 1)
+        put(c / 'Clock.qml', text)
+    put(c / 'jalali.js', (ROOT / 'usr/share/plasma/plasmoids/org.kooch.clock/contents/code/jalali.js').read_bytes())
     # A copy of the old file is built into the library; without this line the one on the disk is used.
     m = c / 'qmldir'
-    m.write_text(re.sub(r'^prefer .*\n', '', m.read_text(), flags=re.M))
+    put(m, re.sub(r'^prefer .*\n', '', m.read_text(), flags=re.M))
+# Catalogues of Qt itself that come ready-made.
+for f in (HERE / 'qm').glob('*.qm'):
+    put(LOCALE / 'fa/LC_MESSAGES' / f.name, f.read_bytes())
 print('programs not installed:', ', '.join(missing) or 'none')

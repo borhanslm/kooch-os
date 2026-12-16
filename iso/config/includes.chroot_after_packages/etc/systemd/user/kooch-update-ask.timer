@@ -1,0 +1,9 @@
+[Unit]
+Description=Says when updates are waiting
+
+[Timer]
+OnStartupSec=2min
+OnUnitInactiveSec=4h
+
+[Install]
+WantedBy=timers.target

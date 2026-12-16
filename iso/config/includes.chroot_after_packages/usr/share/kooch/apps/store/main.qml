@@ -18,20 +18,19 @@ QQC.ApplicationWindow {
     readonly property color ink: Kirigami.Theme.textColor
     readonly property color card: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.06))
 
-    property string page: startPage        // home, swap, packages, mine, updates or a category
+    property string page: startPage        // home, swap, packages, mine or a category
     property string detail: ""
     property string query: ""
     property int fresh: 0                  // counts up whenever installed programs change, so the lists look again
     readonly property var groupList: store.groups()
     readonly property var rows: {
         fresh; store.state
-        if (store.count === 0 || page === "updates") return []
+        if (store.count === 0) return []
         if (page === "swap" || page === "packages") return []
         if (query !== "") return store.search(query)
         return page === "home" ? store.front() : page === "mine" ? store.mine() : store.group(page)
     }
-    function go(p) { page = p; detail = ""; if (p === "updates" && !store.updates.known) store.checkUpdates() }
-    Component.onCompleted: if (page === "updates") store.checkUpdates()
+    function go(p) { if (p === "updates") { store.showUpdates(); return } page = p; detail = "" }
 
     Connections {
         target: store
@@ -75,7 +74,7 @@ QQC.ApplicationWindow {
 
             RowLayout {
                 Layout.fillWidth: true
-                visible: win.page !== "updates"
+                visible: true
                 QQC.ToolButton { visible: win.detail !== ""; icon.name: FA ? "go-next" : "go-previous"; text: win.t("برگشت", "Back"); onClicked: win.detail = "" }
                 QQC.TextField {
                     id: search
@@ -95,7 +94,7 @@ QQC.ApplicationWindow {
 
             StackLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true
-                currentIndex: store.count === 0 && win.page !== "updates" ? 0 : win.detail !== "" ? 1 : win.page === "swap" ? 2 : win.page === "packages" ? 3 : win.page === "updates" ? 4 : 5
+                currentIndex: store.count === 0 ? 0 : win.detail !== "" ? 1 : win.page === "swap" ? 2 : win.page === "packages" ? 3 : 4
 
                 // 0: first start
                 ColumnLayout {
@@ -165,47 +164,7 @@ QQC.ApplicationWindow {
                     }
                 }
 
-                // 4: updates
-                ColumnLayout {
-                    id: up
-                    spacing: win.u * 0.8
-                    readonly property int total: store.updates.system.length + store.updates.apps.length
-                    readonly property var job: store.jobs["updates"]
-                    T { font.pixelSize: win.u * 1.4; font.weight: Font.Bold
-                        text: up.job ? win.t("در حال به‌روزرسانی", "Updating") : store.checking ? win.t("در حال بررسی…", "Checking…") : !store.updates.known ? win.t("به‌روزرسانی", "Updates")
-                            : up.total === 0 ? win.t("همه‌چیز به‌روز است", "Everything is up to date") : win.t(win.num(up.total) + " به‌روزرسانی آماده است", up.total + " updates are ready") }
-                    T { opacity: 0.8; font.pixelSize: win.u * 0.85; text: win.t("سیستم، برنامه‌ها و اصلاح‌های امنیتی با هم.", "System, programs and security fixes together.") }
-                    Rectangle {
-                        visible: store.restartNeeded && !up.job; Layout.fillWidth: true; implicitHeight: again.implicitHeight + win.u * 1.2; radius: 14
-                        color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.neutralTextColor, 0.18))
-                        RowLayout { id: again; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 0.8 }
-                            T { text: win.t("یک به‌روزرسانی مهم نصب شده و بعد از راه‌اندازی دوباره کامل می‌شود. عجله‌ای نیست؛ اول کارتان را ذخیره کنید.", "An important update is installed and takes effect after a restart. No hurry; save your work first.") }
-                            Pill { text: win.t("راه‌اندازی دوباره", "Restart now"); onClicked: store.restart() } }
-                    }
-                    QQC.ProgressBar { Layout.fillWidth: true; visible: !!up.job; value: up.job ? up.job.progress : 0 }
-                    RowLayout {
-                        Pill { main: true; visible: up.total > 0 && !up.job; text: win.t("به‌روزرسانی همه", "Update all"); onClicked: store.updateAll() }
-                        Pill { visible: !up.job; enabled: !store.checking; text: win.t("بررسی دوباره", "Check again"); onClicked: store.checkUpdates() }
-                    }
-                    ListView {
-                        Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
-                        model: store.updates.apps.concat(store.updates.system)
-                        QQC.ScrollBar.vertical: QQC.ScrollBar {}
-                        delegate: Rectangle {
-                            id: line
-                            required property var modelData
-                            width: ListView.view.width - win.u * 0.8; height: win.u * 2.4; radius: 10; color: win.card
-                            RowLayout { anchors { fill: parent; leftMargin: win.u * 0.8; rightMargin: win.u * 0.8 }
-                                Text { text: line.modelData.name; color: win.ink; font.weight: Font.DemiBold; font.pixelSize: win.u * 0.8 }
-                                T { text: line.modelData.summary; maximumLineCount: 1; opacity: 0.65; font.pixelSize: win.u * 0.72 }
-                                Text { visible: line.modelData.security; text: win.t("امنیتی", "Security"); color: Kirigami.Theme.neutralTextColor; font.pixelSize: win.u * 0.72; font.weight: Font.Bold }
-                                Text { text: line.modelData.version; color: win.ink; opacity: 0.65; font.pixelSize: win.u * 0.7; elide: Text.ElideRight; Layout.maximumWidth: win.u * 10 }
-                            }
-                        }
-                    }
-                }
-
-                // 5: lists of programs
+                // 4: lists of programs
                 ColumnLayout {
                     spacing: win.u * 0.7
                     T { font.pixelSize: win.u * 1.15; font.weight: Font.Bold

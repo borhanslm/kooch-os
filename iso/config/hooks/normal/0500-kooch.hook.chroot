@@ -2,29 +2,24 @@
 # Final touches inside the system image.
 set -euo pipefail
 
+# KoochOS itself, as a package (see package/build.sh): the menu, the programs, the look and the Persian words.
+KOOCH_BUILD=1 dpkg -i /usr/share/kooch/kooch-desktop.deb
+rm /usr/share/kooch/kooch-desktop.deb
+dpkg-query -W -f='${db:Status-Status}' kooch-desktop | grep -q '^installed$'
+
 # Languages
 printf 'fa_IR UTF-8\nen_US.UTF-8 UTF-8\n' > /etc/locale.gen
 locale-gen
 printf 'LANG=fa_IR.UTF-8\n' > /etc/default/locale
 python3 /usr/share/kooch/l10n/apply.py
 python3 /usr/share/kooch/l10n/kde.py
-rm -rf /usr/share/kooch/l10n
+rm -rf /usr/share/kooch/l10n/__pycache__
 
 # Identity: our own name, while still saying that this is Debian underneath.
 # live-build writes a regular /etc/os-release of its own, so both places are set.
 dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
-cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="KoochOS 0.8 (test)"
-NAME="KoochOS"
-VERSION_ID="0.8"
-VERSION="0.8 (test)"
-VERSION_CODENAME=trixie
-DEBIAN_CODENAME=trixie
-ID=kooch
-ID_LIKE=debian
-EOF
-cp --remove-destination /usr/lib/os-release /etc/os-release
-printf 'KoochOS 0.8 \\n \\l\n\n' > /etc/issue
+sh /usr/share/kooch/identity.sh
+grep -q '^NAME="KoochOS"' /etc/os-release
 
 # Wallpaper: ours is the default for every monitor, and the large upstream pictures are dropped.
 wall=/usr/share/backgrounds/kooch/dawn.jpg
@@ -48,7 +43,7 @@ chmod 755 /usr/bin/kooch-clock /usr/bin/kooch-install-icon /usr/bin/kooch-instal
 
 # The Kooch installer: our own pages (etc/calamares) on the Calamares engine
 b=/etc/calamares/branding/kooch
-sed -i 's/@VERSION@/0.8/' $b/branding.desc
+sed -i "s/@VERSION@/$(cut -d. -f1-2 /usr/share/kooch/version)/" $b/branding.desc
 cp /usr/share/icons/Kooch/scalable/apps/kooch-menu.svg $b/kooch.svg
 for f in $b/{welcomeq,localeq,usersq,summaryq,finishedq,show,calamares-sidebar,calamares-navigation}.qml /usr/share/calamares/lang/calamares_{fa,en}.qm; do test -s $f; done
 grep -q '^branding: kooch' /etc/calamares/settings.conf
@@ -71,7 +66,8 @@ done
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 systemctl enable ufw.service
 systemctl enable kooch-restore.timer kooch-graphics.service
-python3 -m py_compile /usr/share/kooch/apps/*/*.py /usr/share/kooch/apps/kit/__init__.py /usr/sbin/kooch-restore
+systemctl --global enable kooch-update-ask.timer
+python3 -m py_compile /usr/share/kooch/apps/*/*.py /usr/share/kooch/apps/kit/__init__.py /usr/sbin/kooch-restore /usr/sbin/kooch-update
 rm -rf /usr/sbin/__pycache__
 # Security updates install themselves; firmware is checked only when the user asks.
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
@@ -80,7 +76,8 @@ systemctl disable fwupd-refresh.timer || true
 systemctl disable snapd.service snapd.seeded.service
 systemctl enable snapd.socket
 # Started by hand or by the settings panel, never at log-in
-for a in redshift-gtk onboard-autostart orca-autostart magnus-autostart calamares-desktop-icon; do
+# Discover's reminder would open the other store; ours says it (kooch-update-ask).
+for a in org.kde.discover.notifier redshift-gtk onboard-autostart orca-autostart magnus-autostart calamares-desktop-icon; do
   f=/etc/xdg/autostart/$a.desktop
   if [ -f $f ] && ! grep -q '^Hidden=true' $f; then sed -i 's/^\[Desktop Entry\]/&\nHidden=true/' $f; fi
 done

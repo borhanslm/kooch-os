@@ -4,6 +4,7 @@
 Existing upstream translations stay; ours fill the gaps and win where we list the same string.
 """
 import gettext
+import os
 import re
 import struct
 import sys
@@ -11,6 +12,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fa import APPS, CATEGORIES, HIDE, MESSAGES  # noqa: E402
+
+
+def put(path, data):
+    """Exchanged in one step, and only when something is different (see kde.py)."""
+    data = data.encode() if isinstance(data, str) else data
+    if path.exists() and path.read_bytes() == data:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name('.' + path.name + '.kooch')
+    tmp.write_bytes(data)
+    tmp.chmod(0o644)
+    os.replace(tmp, path)
+
 
 LOCALE = Path('/usr/share/locale')
 
@@ -40,8 +54,7 @@ def write_mo(path, cat):
     for _, v in items:
         strs += struct.pack('<2I', len(v), pos + len(blob))
         blob += v + b'\0'
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, pos) + ids + strs + blob)
+    put(path, struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, pos) + ids + strs + blob)
 
 
 for domain, extra in MESSAGES.items():
@@ -73,7 +86,7 @@ missing = []
 for name, fa in CATEGORIES.items():
     f = Path(f'/usr/share/desktop-directories/xfce-{name}.directory')
     if f.exists():
-        f.write_text(set_key(set_key(f.read_text(), 'Name[fa]', fa), 'Name[fa_IR]', fa))
+        put(f, set_key(set_key(f.read_text(), 'Name[fa]', fa), 'Name[fa_IR]', fa))
 for name, (fa, en) in APPS.items():
     f = Path(f'/usr/share/applications/{name}.desktop')
     if not f.exists():
@@ -85,9 +98,9 @@ for name, (fa, en) in APPS.items():
     if en:
         t = re.sub(r'^Name\[en[^\]]*\]=.*\n', '', t, flags=re.M)
         t = set_key(t, 'Name', en)
-    f.write_text(t)
+    put(f, t)
 for name in HIDE:
     f = Path(f'/usr/share/applications/{name}.desktop')
     if f.exists():
-        f.write_text(set_key(f.read_text(), 'NoDisplay', 'true'))
+        put(f, set_key(f.read_text(), 'NoDisplay', 'true'))
 print('Persian strings added;', 'not installed:', ', '.join(missing) or 'none')

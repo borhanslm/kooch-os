@@ -60,7 +60,8 @@ cd "$WORK/lb"
 mkdir -p $root/usr/share/backgrounds/kooch $root/usr/share/kooch/l10n
 cp -r "$T/out/usr" $root/
 cp "$SRC/theme/dawn.jpg" "$SRC/theme/day.jpg" $root/usr/share/backgrounds/kooch/
-cp "$SRC"/l10n/*.py "$SRC"/l10n/*.txt $root/usr/share/kooch/l10n/
+cp -r "$SRC"/l10n/*.py "$SRC"/l10n/*.txt "$SRC"/l10n/qm $root/usr/share/kooch/l10n/
+cp "$SRC/package/identity.sh" $root/usr/share/kooch/
 cp "$T/out/boot-splash.png" config/bootloaders/grub-pc/splash.png
 cp "$T/out/select_c.png" "$T/vazir.pf2" config/bootloaders/grub-pc/live-theme/
 # Boot menu of the installed computer: the same picture and colours as the USB stick.
@@ -95,6 +96,16 @@ cp "$module" $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition/libcalam
 find $root -type f -exec chmod 644 {} +
 chmod 755 $root/usr/bin/* $root/usr/sbin/* $root/etc/grub.d/*
 find $root -type d -exec chmod 755 {} +
+
+# Where KoochOS itself gets its updates. The folder iso/repository holds kooch.sources and kooch.gpg once there is such a place.
+if [ -s "$SRC/repository/kooch.sources" ]; then
+  install -Dm644 "$SRC/repository/kooch.sources" $root/etc/apt/sources.list.d/kooch.sources
+  install -Dm644 "$SRC/repository/kooch.gpg" $root/usr/share/keyrings/kooch.gpg
+fi
+# Everything of our own becomes one package, so an installed computer can get a newer one. The last hook installs it.
+bash "$SRC/package/build.sh" "$PWD/$root" "$VERSION.$(date +%Y%m%d.%H%M)" "$TMPDIR/kooch-desktop.deb"
+mkdir -p $root/usr/share/kooch && cp "$TMPDIR/kooch-desktop.deb" $root/usr/share/kooch/
+cp "$TMPDIR/kooch-desktop.deb" "$OUT/"
 
 # Every package waits until it is really written to the disk, which takes most of the time of a build. While building,
 # nothing has to survive a power cut, so inside the image those waits are skipped. The last hook takes this away again.

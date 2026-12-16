@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kooch Update
+Name[fa]=به‌روزرسانی کوچ
+Comment=New features, drivers, security fixes and programs
+Comment[fa]=قابلیت تازه، درایور، امنیت و برنامه‌ها
+Exec=/usr/bin/python3 /usr/share/kooch/apps/update/main.py
+Icon=kooch-update
+Categories=System;Settings;
+Keywords=update;upgrade;driver;firmware;security;nvidia;آپدیت;اپدیت;به‌روزرسانی;به روز رسانی;درایور;امنیت;نسخه;

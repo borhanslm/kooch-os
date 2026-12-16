@@ -1,9 +1,10 @@
 #!/usr/bin/python3
 """Kooch Store: search, one click, done. Debian and Flathub only; nothing is ever fetched from other sites.
-  main.py [--updates|--swap|--packages|--mine]   opens that page
+  main.py [--swap|--packages|--mine]              opens that page
+  main.py --updates                               opens Kooch Update
   main.py --search=WORDS                          opens with that search
 """
-import platform
+import os
 import subprocess
 import sys
 import threading
@@ -19,6 +20,9 @@ from gi.repository import Gio, GLib  # noqa: E402
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot  # noqa: E402
 
 t = kit.t
+UPDATE = ['/usr/bin/python3', str(HERE.parent / 'update/main.py')]
+if '--updates' in sys.argv:
+    os.execv(UPDATE[0], UPDATE)
 PERMISSIONS = {
     'files': (2, t('به همه‌ی فایل‌های شما دسترسی دارد', 'Can read and change all your files')),
     'some-files': (1, t('به بعضی پوشه‌ها دسترسی دارد، مثل دانلودها', 'Can use some folders, such as Downloads')),
@@ -32,7 +36,6 @@ class Store(QObject):
     stateChanged = pyqtSignal()
     jobsChanged = pyqtSignal()
     detailsReady = pyqtSignal(str, 'QVariant')
-    updatesReady = pyqtSignal()
     message = pyqtSignal(str, str)
     installedChanged = pyqtSignal()
 
@@ -40,7 +43,6 @@ class Store(QObject):
         super().__init__()
         self.cat = catalog.Catalog(kit.FA)
         self._state, self._count, self.have, self._jobs = 'loading', 0, set(), {}
-        self._updates, self._checking = {'system': [], 'apps': [], 'known': False}, False
         self.run(self.start)
 
     def run(self, f, *args):
@@ -80,25 +82,6 @@ class Store(QObject):
     @pyqtProperty('QVariant', notify=jobsChanged)
     def jobs(self):
         return {k: {'progress': j['progress'], 'kind': j['kind']} for k, j in self._jobs.items()}
-
-    @pyqtProperty('QVariant', notify=updatesReady)
-    def updates(self):
-        return self._updates
-
-    @pyqtProperty(bool, notify=updatesReady)
-    def restartNeeded(self):
-        """A newer kernel waits on the disk, or a package asked for a restart."""
-        ours = platform.release()
-        return not Path('/run/live').is_dir() and (Path('/run/reboot-required').exists() or any(
-            f.stat().st_mtime > Path('/proc/1').stat().st_mtime for f in Path('/boot').glob('initrd.img-*') if not f.name.endswith(ours)))
-
-    @pyqtSlot()
-    def restart(self):
-        subprocess.Popen(['systemctl', 'reboot'])
-
-    @pyqtProperty(bool, notify=updatesReady)
-    def checking(self):
-        return self._checking
 
     def rows(self, apps):
         return [self.cat.row(a, self.have) for a in apps]
@@ -241,32 +224,8 @@ class Store(QObject):
             self.message.emit('bad', t('از اینجا باز نشد. آن را از منوی کوچ باز کنید.', 'It did not open from here. Open it from the menu.'))
 
     @pyqtSlot()
-    def checkUpdates(self):
-        if self._checking:
-            return
-        self._checking = True
-        self.updatesReady.emit()
-
-        def work():
-            try:
-                system, apps = eng.updates(None)
-                self._updates = {'system': system, 'apps': apps, 'known': True}
-            except (GLib.Error, RuntimeError) as e:
-                self.message.emit('bad', self.explain(str(e)))
-            finally:
-                self._checking = False
-                self.updatesReady.emit()
-        self.run(work)
-
-    @pyqtSlot()
-    def updateAll(self):
-        system, apps = [x['id'] for x in self._updates['system']], [x['id'] for x in self._updates['apps']]
-
-        def work(p, c):
-            eng.update_all(system, apps, p, c)
-            self._updates = {'system': [], 'apps': [], 'known': True}
-            self.updatesReady.emit()
-        self.job('updates', 'update', work, t('همه‌چیز به‌روز شد.', 'Everything is up to date.'))
+    def showUpdates(self):
+        subprocess.Popen(UPDATE, start_new_session=True)
 
 
 app = kit.application('org.kooch.store', t('فروشگاه کوچ', 'Kooch Store'), 'system-software-install')

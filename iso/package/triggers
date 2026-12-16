@@ -1,0 +1,8 @@
+interest-noawait /usr/share/locale/fa
+interest-noawait /usr/share/locale/uk
+interest-noawait /usr/share/applications
+interest-noawait /usr/share/polkit-1/actions
+interest-noawait /usr/share/plasma
+interest-noawait /usr/share/systemsettings
+interest-noawait /usr/lib/x86_64-linux-gnu/qt6/plugins
+interest-noawait /usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze

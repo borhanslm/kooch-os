@@ -144,12 +144,14 @@ def remove(source, ref, progress, cancel):
     check(task.remove_packages_sync(ids, True, False, cancel, pk_progress(progress)))
 
 
-def updates(cancel):
-    """(system packages, Flathub programs) that have something newer."""
+def updates(cancel, strict=False):
+    """(system packages, Flathub programs) that have something newer. strict: no internet is an error, not "nothing new"."""
     task = Pk.Task()
     try:
         check(task.refresh_cache(False, cancel, quiet))
     except (GLib.Error, RuntimeError) as e:
+        if strict:
+            raise
         print('refresh:', e)
     res = task.get_updates(0, cancel, quiet)
     system = [{'id': p.get_id(), 'name': p.get_name(), 'version': p.get_version(), 'summary': p.get_summary() or '',

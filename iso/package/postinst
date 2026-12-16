@@ -1,0 +1,24 @@
+#!/bin/sh
+# After KoochOS itself was updated ("configure"), or after a package brought back files that we had translated ("triggered").
+set -e
+# While the image is being made, the last hook does these steps and checks them.
+[ -n "$KOOCH_BUILD" ] && exit 0
+words() {
+  python3 /usr/share/kooch/l10n/apply.py --again > /var/log/kooch-words.log 2>&1 || true
+  python3 /usr/share/kooch/l10n/kde.py --again >> /var/log/kooch-words.log 2>&1 || true
+}
+case "$1" in
+triggered) words ;;
+configure)
+  sh /usr/share/kooch/identity.sh
+  words
+  gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+  systemctl enable kooch-restore.timer kooch-graphics.service > /dev/null 2>&1 || true
+  systemctl --global enable kooch-update-ask.timer > /dev/null 2>&1 || true
+  if [ -s /boot/grub/grub.cfg ] && [ ! -d /run/live ]; then update-grub > /dev/null 2>&1 || true; fi
+  # The menu and the panel are read when the desktop starts.
+  if [ -n "$2" ]; then touch /run/kooch-updated /run/reboot-required; fi
+  ;;
+esac
+exit 0

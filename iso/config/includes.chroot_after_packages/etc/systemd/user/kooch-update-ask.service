@@ -1,0 +1,6 @@
+[Unit]
+Description=Says when updates are waiting
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/share/kooch/apps/update/ask.py
+Slice=background.slice
