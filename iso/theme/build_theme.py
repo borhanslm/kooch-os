@@ -229,7 +229,10 @@ for key, (glyph, colours, names) in MORE.items():
 
 
 def line_icon(paths, fill=False):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="ColorScheme-Text" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><style type="text/css" id="current-color-scheme">.ColorScheme-Text {{ color:#f2f3fb; }}</style>{paths}</svg>')
+    # The desktop writes its own text colour into this style sheet; it works only for things that carry the class themselves.
+    paths = re.sub(r'<(path|circle|rect) ', r'<\1 class="ColorScheme-Text" fill="none" stroke="currentColor" ', paths)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><defs><style type="text/css" id="current-color-scheme">.ColorScheme-Text { color:#f2f3fb; }</style></defs>'
+            f'<g stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{paths}</g></svg>')
 
 
 # Tray icons: thin white lines that match the top bar
@@ -246,6 +249,10 @@ for lit, names in ((0, ['nm-signal-0', 'nm-signal-00', 'nm-no-connection']), (1,
         (status / f'{n}-secure.svg').write_text(line_icon(body))
 for n in ('nm-device-wired', 'nm-device-wired-secure', 'nm-adhoc', 'nm-device-wwan'):
     (status / f'{n}.svg').write_text(line_icon(f'<path d="{G["network"]}"/>'))
+moon = '<path d="M19.500 14.500A8 8 0 119.500 4.500a6.300 6.300 0 0010 10z"/>'
+for n in ('redshift-status-on', 'redshift-status-day'):
+    (status / f'{n}.svg').write_text(line_icon(moon))
+(status / 'redshift-status-off.svg').write_text(line_icon(moon + '<path d="M4 4l16 16"/>'))
 speaker = '<path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z"/>'
 for n, extra in (('muted', '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'), ('low', '<path d="M15.500 9.500c1.300 1.500 1.300 3.500 0 5"/>'), ('medium', '<path d="M15.500 9.500c1.300 1.500 1.300 3.500 0 5"/>'), ('high', '<path d="M15.500 9.500c1.300 1.500 1.300 3.500 0 5M18.500 7c2.600 3 2.600 7 0 10"/>')):
     for suffix in ('', '-symbolic', '-panel'):
