@@ -2,6 +2,7 @@
 import re
 import socket
 import subprocess
+import threading
 import urllib.request
 
 FLAG = '/etc/NetworkManager/conf.d/90-kooch-switch.conf'
@@ -38,6 +39,13 @@ def reach(host, port, seconds=2.5):
         return False
 
 
+def resolves(name):
+    try:
+        return bool(socket.getaddrinfo(name, 80))
+    except OSError:
+        return False
+
+
 def diagnose():
     """One word for what is wrong. Asks only when somebody looks: first the modem, then the internet, then names."""
     devices = rows('-f', 'DEVICE,TYPE,STATE', 'device')
@@ -49,21 +57,25 @@ def diagnose():
         return ('no-device' if not any(t in ('wifi', 'ethernet', 'gsm') for _, t, _ in devices) else 'not-connected'), None
     if not now['gateway']:
         return 'no-address', now
-    outside = any(reach(h, p) for h, p in (('1.1.1.1', 443), ('9.9.9.9', 443), ('8.8.8.8', 53)))
-    names = True
-    try:
-        socket.setdefaulttimeout(5)
-        socket.getaddrinfo('deb.debian.org', 80)
-    except OSError:
-        names = False
+    # All questions at once, and nobody waits longer than six seconds for a name service that is silent.
+    with_names = threading.Thread(target=lambda: found.append(resolves('deb.debian.org')), daemon=True)
+    found, open_ = [], []
+    tries = [threading.Thread(target=lambda h=h, p=p: open_.append(reach(h, p)), daemon=True) for h, p in (('1.1.1.1', 443), ('9.9.9.9', 443), ('8.8.8.8', 53))]
+    for x in (with_names, *tries):
+        x.start()
+    with_names.join(6)
+    for x in tries:
+        x.join(3)
+    outside, names = any(open_), any(found)
     if outside and names:
         return 'good', now
-    try:
-        with urllib.request.urlopen(TEST, timeout=5) as r:
-            page = r.read(300)
-            return ('good' if b'NetworkManager is online' in page else 'login'), now
-    except OSError:
-        pass
+    if names:  # a modem that answers every name with its own log-in page
+        try:
+            with urllib.request.urlopen(TEST, timeout=2) as r:
+                page = r.read(300)
+                return ('good' if b'NetworkManager is online' in page else 'login'), now
+        except OSError:
+            pass
     if outside:
         return 'names', now
     ping = subprocess.run(['ping', '-n', '-c', '2', '-W', '1', now['gateway']], capture_output=True).returncode == 0

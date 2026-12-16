@@ -36,11 +36,14 @@ DNS = [
 class Internet(QObject):
     changed = pyqtSignal()
     again = pyqtSignal()
+    mended = pyqtSignal()
 
     def __init__(self):
         super().__init__()
         self._state, self._now, self._nets, self._dns, self._busy, self._problem = 'looking', None, [], 'auto', False, ''
+        self._ticks, self._quiet = 0, False
         self.again.connect(self.changed)
+        self.mended.connect(self.look)
         self.watch = QTimer(self)
         self.watch.setInterval(4000)
         self.watch.timeout.connect(self.glance)
@@ -48,10 +51,27 @@ class Internet(QObject):
         self.look()
 
     def glance(self):
-        """Another network was chosen elsewhere, or by the automatic switch."""
-        now = net.active()
-        if not self._busy and (now or {}).get('uuid') != (self._now or {}).get('uuid'):
+        """Another network was chosen elsewhere, or by the automatic switch; or what was wrong has been mended."""
+        if self._busy:
+            return
+        now = net.active() or {}
+        before = self._now or {}
+        if (now.get('uuid'), now.get('gateway')) != (before.get('uuid'), before.get('gateway')):
             self.look()
+            return
+        self._ticks += 1
+        if self._state not in ('good', 'looking') and self._ticks % 3 == 0 and not self._quiet:
+            self._quiet = True
+            shown = self._state
+
+            def run():
+                try:
+                    if net.diagnose()[0] != shown:
+                        self.mended.emit()
+                except Exception:
+                    pass  # the next glance asks again
+                self._quiet = False
+            threading.Thread(target=run, daemon=True).start()
 
     def work(self, job=None):
         if self._busy:
