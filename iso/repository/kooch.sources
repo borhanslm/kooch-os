@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://borhanslm.github.io/kooch-updates/
+Suites: ./
+Signed-By: /usr/share/keyrings/kooch.gpg
