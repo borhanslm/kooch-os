@@ -24,8 +24,9 @@ QQC.ApplicationWindow {
 
         T { font.weight: Font.Bold; text: win.t("رنگ", "Colours") }
         RowLayout { spacing: win.u * 0.8
-            Choice { day: false; name: "kooch"; title: win.t("سپیده‌دم (تیره)", "Dawn (dark)"); chosen: !look.day; onClicked: look.paint(false) }
-            Choice { day: true; name: "kooch"; title: win.t("روز (روشن)", "Day (light)"); chosen: look.day; onClicked: look.paint(true) }
+            Choice { day: false; name: "kooch"; title: win.t("سپیده‌دم (تیره)", "Dawn (dark)"); chosen: !look.day; onClicked: look.paint(false); Layout.maximumWidth: win.u * 12 }
+            Choice { day: true; name: "kooch"; title: win.t("روز (روشن)", "Day (light)"); chosen: look.day; onClicked: look.paint(true); Layout.maximumWidth: win.u * 12 }
+            Item { Layout.fillWidth: true }
         }
         T { font.weight: Font.Bold; Layout.topMargin: win.u * 0.4; text: win.t("چیدمان میزکار", "Arrangement") }
         GridLayout { columns: 4; columnSpacing: win.u * 0.8; rowSpacing: columnSpacing
