@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Internet
+Name[fa]=اینترنت
+Comment=What is wrong with the internet, and which network comes first
+Comment[fa]=مشکل اینترنت کجاست و کدام شبکه اول باشد
+Exec=/usr/bin/python3 /usr/share/kooch/apps/internet/main.py
+Icon=kooch-internet
+Categories=Settings;Network;
+Keywords=internet;wifi;network;dns;slow;disconnected;اینترنت;وای‌فای;قطع;شبکه;مودم;دی ان اس;شکن;

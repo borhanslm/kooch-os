@@ -4,6 +4,7 @@
 // click <x> <y> uses screen pixels of the last screenshot (1280x800).
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // SECURE=1 turns Secure Boot on with Microsoft's keys (with UEFI=1). OFFLINE=1 takes the network away. "plain [iso] [memoryMB]" starts the ISO through its own boot menu.
+// SCREEN=1366x768 is another size of the screen (clicks then use its pixels).
 // APPEND adds kernel options to "start", for example nomodeset.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
 import { spawn, execFileSync } from 'node:child_process';
@@ -13,6 +14,7 @@ import { mkdirSync, openSync, rmSync } from 'node:fs';
 const OUT = process.env.OUT || '/mnt/f/kooch/out';
 const SHARE = process.env.SHARE || '/srv/kooch/share';
 const RUN = process.env.RUN || '/tmp/kooch-vm'; // another folder is another machine
+const [WIDE, HIGH] = (process.env.SCREEN || '1280x800').split('x').map(Number);
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const sh = (c) => execFileSync('bash', ['-c', c], { encoding: 'utf8' });
 const [action, ...args] = process.argv.slice(2);
@@ -54,7 +56,7 @@ const firmware = () => {
   sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M${process.env.SECURE ? '.ms' : ''}.fd ${vars}`);
   return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M' + (process.env.SECURE ? '.ms' : '') + '.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
 };
-const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35', ...(process.env.SECURE ? ['-global', 'driver=cfi.pflash01,property=secure,value=on'] : []), '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35', ...(process.env.SECURE ? ['-global', 'driver=cfi.pflash01,property=secure,value=on'] : []), '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', ...(process.env.SCREEN ? ['-vga', 'none', '-device', `VGA,edid=on,xres=${process.env.SCREEN.split('x')[0]},yres=${process.env.SCREEN.split('x')[1]}`] : ['-vga', 'std']), '-audiodev', 'none,id=snd', '-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
   '-nic', process.env.OFFLINE ? 'none' : 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
   '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
 function launch(args) {
@@ -75,7 +77,7 @@ const click = ([x, y]) => new Promise((resolve, reject) => {
   s.on('error', reject); s.resume();
   s.on('connect', async () => {
     s.write('{"execute":"qmp_capabilities"}\n'); await pause(0.2);
-    send([axis('x', x, 1280), axis('y', y, 800)]); await pause(0.3);
+    send([axis('x', x, WIDE), axis('y', y, HIGH)]); await pause(0.3);
     send([button(true)]); await pause(0.08); send([button(false)]); await pause(0.3);
     s.end(); resolve();
   });
@@ -84,7 +86,7 @@ const click = ([x, y]) => new Promise((resolve, reject) => {
 const drag = (args) => new Promise((resolve, reject) => {
   const [x1, y1, x2, y2] = args.map(Number);
   const s = connect(`${RUN}/qmp`);
-  const at = (x, y) => [['x', x, 1280], ['y', y, 800]].map(([axis, v, max]) => ({ type: 'abs', data: { axis, value: Math.round(v / max * 32767) } }));
+  const at = (x, y) => [['x', x, WIDE], ['y', y, HIGH]].map(([axis, v, max]) => ({ type: 'abs', data: { axis, value: Math.round(v / max * 32767) } }));
   const send = async (events) => { s.write(`${JSON.stringify({ execute: 'input-send-event', arguments: { events } })}\n`); await pause(0.06); };
   s.on('error', reject); s.resume();
   s.on('connect', async () => {

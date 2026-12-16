@@ -1,0 +1,16 @@
+[Unit]
+Description=Leave a Wi-Fi without internet for another known one
+After=NetworkManager.service
+Requires=NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/share/kooch/apps/internet/switch.py
+Restart=on-failure
+RestartSec=20
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

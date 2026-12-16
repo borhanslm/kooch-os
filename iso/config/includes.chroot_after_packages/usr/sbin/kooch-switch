@@ -1,0 +1,13 @@
+#!/bin/sh
+# kooch-switch on|off   leave a Wi-Fi that has no internet for another known one. Started by the internet window with the password.
+conf=/etc/NetworkManager/conf.d/90-kooch-switch.conf
+case ${1:-} in
+  on)
+    printf '# Made by "Internet" in KoochOS; off again there. A Debian server is asked now and then whether the internet answers.\n[connectivity]\nenabled=true\nuri=http://network-test.debian.org/nm\nresponse=NetworkManager is online\ninterval=60\n' > $conf
+    systemctl reload NetworkManager && systemctl enable --now kooch-switch.service ;;
+  off)
+    systemctl disable --now kooch-switch.service
+    rm -f $conf
+    systemctl reload NetworkManager ;;
+  *) sed -n 2p "$0"; exit 1 ;;
+esac

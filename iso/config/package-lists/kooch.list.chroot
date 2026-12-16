@@ -148,7 +148,6 @@ qt6-wayland
 qt6-translations-l10n
 qt6-image-formats-plugins
 kimageformat6-plugins
-xwaylandvideobridge
 x11-xserver-utils
 plasma-widgets-addons
 plasma-runners-addons

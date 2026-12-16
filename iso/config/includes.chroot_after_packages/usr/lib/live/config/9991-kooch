@@ -1,0 +1,6 @@
+#!/bin/sh
+# Only while KoochOS runs from the USB stick: nobody knows the password of the try-out user, so nothing may ask for it.
+passwd -d "${LIVE_USERNAME:-kooch}" > /dev/null 2>&1
+printf '[Daemon]\nAutolock=false\nLockOnResume=false\nTimeout=0\n' | cat - /etc/xdg/kscreenlockerrc | awk '/^\[Daemon\]/ && seen++ { skip = 1; next } /^\[/ { skip = 0 } !skip' > /run/kooch-lock && cat /run/kooch-lock > /etc/xdg/kscreenlockerrc
+# Without a log-in password the password store would open its set-up window; passwords of networks are kept by the system instead.
+printf '[Wallet]\nEnabled=false\n' > /etc/xdg/kwalletrc

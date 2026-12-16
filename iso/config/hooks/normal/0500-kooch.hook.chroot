@@ -102,6 +102,8 @@ for k in auth:'-auth optional pam_kwallet5.so' session:'-session optional pam_kw
 done
 test $(grep -c pam_kwallet5 /etc/pam.d/lightdm) = 2
 
+chmod 755 /usr/lib/live/config/9991-kooch
+
 # Printing starts when something prints, not at every boot.
 systemctl disable cups.service cups.path || true
 systemctl enable cups.socket

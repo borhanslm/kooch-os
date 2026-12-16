@@ -278,6 +278,14 @@ for name in ('org.kde.discover', 'org.kde.kdeconnect.sms', 'org.gnome.ColorProfi
         text = re.sub(r'^NoDisplay=.*\n', '', d.read_text(encoding='utf-8'), flags=re.M)
         d.write_text(text.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1), encoding='utf-8')
 
+# The lock screen speaks of a fingerprint and a smart card on every computer, with or without a reader. Both still work.
+m = ROOT / 'usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/MainBlock.qml'
+if m.exists():
+    text = m.read_text(encoding='utf-8')
+    new = re.sub(r'\n    FailableLabel \{\n        kind: ScreenLocker\.Authenticator\.(Fingerprint|Smartcard)\n[^}]*\}', '', text)
+    assert new.count('Authenticator.Fingerprint') + new.count('Authenticator.Smartcard') < text.count('Authenticator.Fingerprint') + text.count('Authenticator.Smartcard'), 'the lock screen has changed'
+    m.write_text(new, encoding='utf-8')
+
 # The lock screen shows the date of the desktop calendar.
 c = ROOT / 'usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze/components'
 if c.is_dir():

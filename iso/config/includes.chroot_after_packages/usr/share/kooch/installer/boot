@@ -32,6 +32,14 @@ loader)
       printf '%s\nsearch.fs_uuid %s root\nset prefix=($root)"%s/boot/grub"\nconfigfile $prefix/grub.cfg\n' "$unlock" "$uuid" "$sub" > "$esp/debian/grub.cfg"
     fi
   fi
+  # Windows keeps local time in the clock of the computer. Next to it KoochOS does the same, or the clock of Windows would be wrong.
+  if grep -qi "^menuentry '[^']*windows" "$root/boot/grub/grub.cfg"; then
+    printf '0.0 0 0.0\n0\nLOCAL\n' > "$root/etc/adjtime"
+  fi
+  # Signing in without a password: the password store would open its set-up window, so networks keep their own passwords.
+  if grep -q '^autologin-user=.' "$root/etc/lightdm/lightdm.conf" 2>/dev/null; then
+    printf '[Wallet]\nEnabled=false\n' > "$root/etc/xdg/kwalletrc"
+  fi
   rm -rf "$root$debs"
   cat > "$root/etc/apt/sources.list" <<'EOF'
 deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
