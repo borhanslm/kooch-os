@@ -1,0 +1,3 @@
+#!/bin/sh
+# Windows programs: a file to open, or --run from the menu
+exec /usr/bin/python3 /usr/share/kooch/apps/windows/main.py "$@"

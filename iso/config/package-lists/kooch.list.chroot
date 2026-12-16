@@ -258,3 +258,6 @@ grub-efi-amd64-signed
 shim-signed
 mokutil
 ucf
+
+# Pictures of Windows programs
+icoutils

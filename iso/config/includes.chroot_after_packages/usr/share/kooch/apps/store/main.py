@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Kooch Store: search, one click, done. Debian and Flathub only; nothing is ever fetched from other sites.
   main.py [--updates|--swap|--packages|--mine]   opens that page
+  main.py --search=WORDS                          opens with that search
 """
 import sys
 import threading
@@ -257,7 +258,7 @@ class Store(QObject):
 
 app = kit.application('org.kooch.store', t('فروشگاه کوچ', 'Kooch Store'), 'system-software-install')
 store = Store()
-window = kit.show(app, HERE / 'main.qml', store=store, startPage=next((a[2:] for a in sys.argv[1:] if a.startswith('--')), 'home'))
+window = kit.show(app, HERE / 'main.qml', store=store, startPage=next((a[2:] for a in sys.argv[1:] if a.startswith('--') and '=' not in a), 'home'), startWords=next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--search=')), ''))
 code = app.exec()
 del window
 sys.exit(code)

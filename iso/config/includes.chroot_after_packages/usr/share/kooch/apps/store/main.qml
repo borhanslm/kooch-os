@@ -79,6 +79,7 @@ QQC.ApplicationWindow {
                 QQC.ToolButton { visible: win.detail !== ""; icon.name: FA ? "go-next" : "go-previous"; text: win.t("برگشت", "Back"); onClicked: win.detail = "" }
                 QQC.TextField {
                     id: search
+                    text: startWords
                     Layout.fillWidth: true; Layout.preferredHeight: win.u * 2.4
                     leftPadding: win.u; rightPadding: win.u
                     focus: true
@@ -267,7 +268,7 @@ QQC.ApplicationWindow {
         hoverEnabled: true; focusPolicy: Qt.StrongFocus; opacity: enabled ? 1 : 0.5
         Keys.onReturnPressed: clicked()
         background: Rectangle { radius: height / 2; color: pill.main ? (pill.hovered ? Qt.lighter(win.sun, 1.08) : win.sun) : Qt.tint(win.card, Qt.alpha(win.ink, pill.hovered ? 0.16 : 0.08)); border { width: pill.visualFocus ? 2 : 0; color: win.ink } }
-        contentItem: Text { id: lab; text: pill.text; color: pill.main ? Kirigami.Theme.highlightedTextColor : win.ink; font.pixelSize: win.u * 0.8; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        contentItem: Text { id: lab; text: pill.text; color: pill.main ? "#231d38" : win.ink; font.pixelSize: win.u * 0.8; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
     }
     component SideItem: QQC.AbstractButton {
         id: side

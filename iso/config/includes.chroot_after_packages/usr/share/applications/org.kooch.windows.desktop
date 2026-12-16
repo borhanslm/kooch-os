@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Programs
+Name[fa]=برنامه‌های ویندوز
+Comment=Install and run programs made for Windows
+Comment[fa]=نصب و اجرای برنامه‌های ویندوز
+Exec=kooch-windows %f
+Icon=kooch-windows
+Categories=System;
+Keywords=windows;wine;exe;msi;setup;ویندوز;اجرا;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-dosexec;
