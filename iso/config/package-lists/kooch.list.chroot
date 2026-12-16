@@ -21,6 +21,7 @@ man-db
 bash-completion
 python3-minimal
 pciutils
+inxi
 usbutils
 unzip
 zip

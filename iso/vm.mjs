@@ -3,6 +3,7 @@
 // drag <x1> <y1> <x2> <y2> moves with the button held.
 // click <x> <y> uses screen pixels of the last screenshot (1280x800).
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
+// SECURE=1 turns Secure Boot on with Microsoft's keys (with UEFI=1). OFFLINE=1 takes the network away. "plain [iso] [memoryMB]" starts the ISO through its own boot menu.
 // Files placed in $SHARE appear inside the machine at /mnt/share.
 import { spawn, execFileSync } from 'node:child_process';
 import { connect } from 'node:net';
@@ -49,11 +50,11 @@ const disk = process.env.DISK ? ['-drive', `file=${process.env.DISK},format=raw,
 const firmware = () => {
   if (!process.env.UEFI) return [];
   const vars = `${process.env.DISK}.vars`;
-  sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd ${vars}`);
-  return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
+  sh(`[ -e ${vars} ] || cp /usr/share/OVMF/OVMF_VARS_4M${process.env.SECURE ? '.ms' : ''}.fd ${vars}`);
+  return ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M' + (process.env.SECURE ? '.ms' : '') + '.fd', '-drive', `if=pflash,format=raw,file=${vars}`];
 };
-const common = (memory) => ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
-  '-nic', 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
+const common = (memory) => ['-machine', process.env.SECURE ? 'q35,smm=on' : 'q35', ...(process.env.SECURE ? ['-global', 'driver=cfi.pflash01,property=secure,value=on'] : []), '-accel', 'kvm', '-cpu', 'max', '-m', memory, '-smp', process.env.CORES || '2', '-vga', 'std', '-display', 'none', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+  '-nic', process.env.OFFLINE ? 'none' : 'user,model=virtio-net-pci', '-virtfs', `local,path=${SHARE},mount_tag=share,security_model=none`, ...disk, ...firmware(),
   '-monitor', `unix:${RUN}/mon,server,nowait`, '-qmp', `unix:${RUN}/qmp,server,nowait`, '-serial', `unix:${RUN}/ser,server,nowait`];
 function launch(args) {
   const log = openSync(`${RUN}/log`, 'a');
@@ -119,8 +120,15 @@ async function shot(name) {
   console.log(`${OUT}/shots/${name}.png`);
 }
 
+// Starts the ISO as a real computer would: firmware, boot menu, kernel. No serial shell; only pictures, keys and clicks.
+async function plain([iso = `${OUT}/kooch-0.7-amd64.iso`, memory = '4096']) {
+  rmSync(RUN, { recursive: true, force: true });
+  mkdirSync(RUN); mkdirSync(SHARE, { recursive: true });
+  launch([...common(memory), '-cdrom', iso, '-boot', 'd']);
+}
+
 const actions = {
-  start, boot, click, drag, shot: ([n]) => shot(n),
+  start, boot, plain, click, drag, shot: ([n]) => shot(n),
   ask: async ([c]) => console.log(await ask(c)),
   user: async ([c]) => console.log(await ask(session(c))),
   key: async (keys) => { for (const k of keys) { await monitor(`sendkey ${k}`); await pause(0.15); } },
