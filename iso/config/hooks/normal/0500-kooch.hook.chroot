@@ -104,4 +104,10 @@ systemctl enable cups.socket
 # Waiting for the network slows every boot for no benefit on a desktop.
 systemctl disable NetworkManager-wait-online.service || true
 
+# The installer takes one of these two, so it works without the internet.
+mkdir -p /usr/share/kooch/boot
+(cd /usr/share/kooch/boot && apt-get download grub-pc grub-efi-amd64 && chmod 644 *.deb)
+test $(ls /usr/share/kooch/boot/*.deb | wc -l) = 2
+test -s /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed && test -s /usr/lib/shim/shimx64.efi.signed
+
 apt-get clean

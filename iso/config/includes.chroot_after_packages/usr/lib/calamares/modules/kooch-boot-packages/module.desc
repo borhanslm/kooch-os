@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "kooch-boot-packages"
+interface:  "process"
+command:    "/bin/bash /usr/share/kooch/installer/boot packages"
+timeout:    300

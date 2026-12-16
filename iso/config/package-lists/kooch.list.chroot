@@ -225,3 +225,35 @@ qml6-module-org-kde-layershell
 sonnet6-plugins
 hunspell-en-us
 myspell-fa
+
+# Real laptops: battery, sound of newer Intel and AMD machines, video decoding, rotation, modems, fingerprint, printers on the network
+upower
+alsa-ucm-conf
+rtkit
+firmware-cirrus
+firmware-intel-sound
+firmware-intel-misc
+firmware-ath9k-htc
+firmware-libertas
+firmware-nvidia-graphics
+mesa-va-drivers
+mesa-vulkan-drivers
+intel-media-va-driver
+i965-va-driver
+iio-sensor-proxy
+thermald
+modemmanager
+mobile-broadband-provider-info
+fprintd
+libpam-fprintd
+avahi-daemon
+ipp-usb
+sane-airscan
+
+# Starting the installed computer without the internet, and with Secure Boot
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+mokutil
+ucf

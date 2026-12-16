@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "kooch-boot-loader"
+interface:  "process"
+command:    "/bin/bash /usr/share/kooch/installer/boot loader"
+timeout:    300

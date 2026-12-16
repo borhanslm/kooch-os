@@ -1,0 +1,43 @@
+#!/bin/bash
+# Steps of the installer that make the new system start. Nothing here needs the internet.
+#   boot packages   before the boot loader is written: the package that belongs to this kind of computer
+#   boot loader     after it: Secure Boot, computers that forget their list of systems, and the final package sources
+set -u
+root=$(findmnt -rno TARGET | grep -m1 -E 'calamares-root-[^/]*/proc$')
+root=${root%/proc}
+[ -n "$root" ] && [ -d "$root/etc" ] || { echo "The new system is not mounted."; exit 1; }
+debs=/usr/share/kooch/boot
+efi() { [ -d /sys/firmware/efi/efivars ]; }
+
+case $1 in
+packages)
+  efi && want=grub-efi-amd64 || want=grub-pc
+  # Both kinds are on the disk; they cannot be installed together, so the right one is chosen here.
+  printf 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true\n' | chroot "$root" debconf-set-selections
+  if [ -e "$root/dev/mapper" ] && findmnt -rno SOURCE "$root" | grep -q '^/dev/mapper/'; then
+    echo 'UMASK=0077' > "$root/etc/initramfs-tools/conf.d/initramfs-permissions"
+  fi
+  DEBIAN_FRONTEND=noninteractive chroot "$root" sh -c "dpkg -i $debs/${want}_*.deb" || exit 1
+  ;;
+loader)
+  if efi; then
+    esp=$root/boot/efi/EFI
+    # The same files a second time under the name every computer looks for when its own list is lost.
+    chroot "$root" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=KoochOS --force-extra-removable --no-nvram || exit 1
+    # The signed loader reads its first lines only from here. A Debian that is already on this computer keeps its own.
+    if [ ! -e "$esp/debian/grub.cfg" ]; then
+      mkdir -p "$esp/debian"
+      uuid=$(findmnt -rno UUID "$root"); sub=$(findmnt -rno OPTIONS "$root" | tr , '\n' | sed -n 's/^subvol=//p'); sub=${sub%/}
+      unlock=; findmnt -rno SOURCE "$root" | grep -q '^/dev/mapper/' && unlock="cryptomount -a"
+      printf '%s\nsearch.fs_uuid %s root\nset prefix=($root)"%s/boot/grub"\nconfigfile $prefix/grub.cfg\n' "$unlock" "$uuid" "$sub" > "$esp/debian/grub.cfg"
+    fi
+  fi
+  rm -rf "$root$debs"
+  cat > "$root/etc/apt/sources.list" <<'EOF'
+deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+EOF
+  ;;
+esac
+exit 0
