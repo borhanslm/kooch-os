@@ -1,0 +1,11 @@
+[Unit]
+Description=Persian name for the Kooch part of the disk
+ConditionPathExists=!/run/live
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/lib/kooch/disk-name
+
+[Install]
+WantedBy=multi-user.target

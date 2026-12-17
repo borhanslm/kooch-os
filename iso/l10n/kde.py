@@ -120,6 +120,29 @@ for name in sorted(names):
         files += 1
 print(f'sentences: {added} added in {files} programs')
 
+# Words of the existing Persian catalogues that Kooch says otherwise, so every window uses the same word:
+# the program name «فایل‌ها» instead of Dolphin, and the everyday words for device, file and pictures.
+FIX = [(re.compile(r'(?<![؀-ۿ‌])دلفین'), '«فایل‌ها»'), (re.compile(r'(?<![؀-ۿ‌])افزاره'), 'دستگاه'),
+       (re.compile(r'(?<![؀-ۿ‌])پرونده'), 'فایل'), (re.compile(r'(?<![؀-ۿ‌])نگاره‌ها'), 'عکس‌ها')]
+fixed = 0
+for f in (LOCALE / 'fa/LC_MESSAGES').glob('*.mo'):
+    cat = read_mo(f)
+    if not cat:
+        continue
+    new = {}
+    for k, v in cat.items():
+        if k and v:
+            s = v.decode('utf-8', 'replace')
+            s = 'فایل‌ها' if s == 'دلفین' else s  # the name alone, as in a title, needs no quotes
+            for pattern, word in FIX:
+                s = pattern.sub(word, s)
+            v = s.encode()
+        new[k] = v
+    if new != cat:
+        write_mo(f, new)
+        fixed += 1
+print(f'words made the same: {fixed} programs')
+
 
 # --- why a password is asked ------------------------------------------------------------------
 WHY = words('why-fa.txt')

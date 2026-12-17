@@ -1,0 +1,15 @@
+# KoochOS: names of disks in Files and in the device list, in Persian, and no hidden system parts.
+SUBSYSTEM!="block", GOTO="kooch_disks_end"
+
+# Kooch itself: the installer names its part "root".
+ENV{ID_PART_ENTRY_NAME}=="root", ENV{ID_FS_TYPE}=="btrfs", ENV{UDISKS_NAME}="کوچ"
+# A Windows drive without a name of its own carries the name "Basic data partition".
+ENV{ID_PART_ENTRY_NAME}=="Basic data partition", ENV{ID_FS_TYPE}=="ntfs", ENV{ID_FS_LABEL}=="", ENV{UDISKS_NAME}="دیسک ویندوز"
+ENV{ID_FS_TYPE}=="ntfs", ENV{ID_FS_LABEL}=="", ENV{UDISKS_NAME}=="", ENV{UDISKS_NAME}="دیسک ویندوز"
+
+# Parts nobody should open by hand: the start-up part (EFI), Windows recovery and the space Windows keeps for itself.
+ENV{ID_PART_ENTRY_TYPE}=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b", ENV{UDISKS_IGNORE}="1"
+ENV{ID_PART_ENTRY_TYPE}=="de94bba4-06d1-4d40-a16a-bfd50179d6ac", ENV{UDISKS_IGNORE}="1"
+ENV{ID_PART_ENTRY_TYPE}=="e3c9e316-0b5c-4db8-817d-f92df00215ae", ENV{UDISKS_IGNORE}="1"
+
+LABEL="kooch_disks_end"

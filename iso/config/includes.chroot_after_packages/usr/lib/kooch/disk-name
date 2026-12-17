@@ -1,0 +1,7 @@
+#!/bin/sh
+# KoochOS: the part where Kooch lives gets the name «کوچ», so Files does not show "root".
+# Only when it has no name of its own; a name somebody chose stays.
+dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
+[ "$(findmnt -no FSTYPE /)" = btrfs ] || exit 0
+[ -n "$(blkid -s LABEL -o value "$dev" 2>/dev/null)" ] && exit 0
+btrfs filesystem label / "کوچ"

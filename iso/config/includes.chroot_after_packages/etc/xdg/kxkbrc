@@ -2,7 +2,7 @@
 Use=true
 LayoutList=us,ir
 VariantList=,
-Options=grp:alt_shift_toggle
+Options=grp:alt_shift_toggle,lv3:ralt_alt
 ResetOldOptions=true
 SwitchMode=Global
 DisplayNames=EN,فا
