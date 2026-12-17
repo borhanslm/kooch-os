@@ -265,3 +265,6 @@ ucf
 
 # Pictures of Windows programs
 icoutils
+# Boot and shutdown screen instead of a black screen with text: the maker's logo and a spinner, like Windows
+plymouth
+plymouth-themes

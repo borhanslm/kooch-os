@@ -98,14 +98,30 @@ for name in sorted(names):
     cat = {k: v for k, v in read_mo(ours).items() if v} if ours.exists() else {}
     n = 0
     for key in ref:
-        if not key or cat.get(key):
+        if not key:
             continue
         forms = key.decode('utf-8', 'replace').split('\x04')[-1].split('\0')
         fa = TEXT.get(forms[0].replace('&', ''))
-        if fa is None:
+        # Before 2026-12-17 a plural took the singular sentence for every number; such an entry is ours and is made again.
+        wrong = len(forms) > 1 and fa is not None and cat.get(key) == (fa + '\0' + fa).encode()
+        if cat.get(key) and not wrong:
             continue
-        if len(forms) > 1:  # singular and plural are the same in Persian
-            fa = fa + '\0' + fa
+        if len(forms) > 1:
+            # A noun after a number stays the same in Persian, so the plural sentence, which holds the number,
+            # serves every number. "One pending operation" alone would also be shown for 0 and 7.
+            many = TEXT.get(forms[1].replace('&', ''))
+            if many is None and fa is not None and not set(re.findall(r'%\d', forms[1])) <= set(re.findall(r'%\d', fa)):
+                fa = None
+            fa = many if many is not None else fa
+            if fa is not None:
+                fa = fa + '\0' + fa
+        if fa is None:
+            if wrong:  # better English than a wrong number
+                del cat[key]
+                n += 1
+            continue
+        if cat.get(key) == fa.encode():
+            continue
         cat[key] = fa.encode()
         n += 1
     if n:

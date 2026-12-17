@@ -22,6 +22,20 @@ speed() {
 keyboard() {
   sed -i 's/^XKBOPTIONS="grp:alt_shift_toggle"$/XKBOPTIONS="grp:alt_shift_toggle,lv3:ralt_alt"/' /etc/default/keyboard 2>/dev/null || true
 }
+# A black screen with text came between switching on and the log-in page, and again when switching off.
+# Plymouth shows the maker's logo with a spinner there (theme bgrt; without a logo in the firmware, only the spinner).
+bootscreen() {
+  [ -e /var/lib/kooch/boot-1 ] && return 0
+  [ -d /run/live ] && return 0
+  command -v plymouth-set-default-theme > /dev/null 2>&1 || return 0
+  plymouth-set-default-theme bgrt > /dev/null 2>&1 || true
+  if [ -f /etc/default/grub ] && ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' /etc/default/grub; then
+    # The installer writes the line with single quotes, Debian with double ones.
+    sed -i -e "s/^\(GRUB_CMDLINE_LINUX_DEFAULT='[^']*\)'/\1 splash'/" -e 's/^\(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*\)"/\1 splash"/' /etc/default/grub
+  fi
+  update-initramfs -u > /dev/null 2>&1 || true
+  mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1
+}
 case "$1" in
 triggered) words ;;
 configure)
@@ -29,6 +43,7 @@ configure)
   words
   speed
   keyboard
+  bootscreen
   # Persian names of disks are read again at once, not only after a restart.
   if [ -d /run/udev ]; then udevadm control --reload > /dev/null 2>&1 || true; udevadm trigger --subsystem-match=block --action=change > /dev/null 2>&1 || true; fi
   gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true

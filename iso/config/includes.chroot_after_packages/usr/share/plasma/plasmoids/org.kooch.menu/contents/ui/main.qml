@@ -232,24 +232,28 @@ PlasmoidItem {
                     PC.ToolTip.text: Accessible.name; PC.ToolTip.visible: hovered; PC.ToolTip.delay: 400
                     onClicked: shell.connectSource("kooch-look " + (root.night ? "day" : "night"))
                 }
-                Repeater {
-                    model: [
-                        { id: "lock-screen", icon: "system-lock-screen-symbolic", text: root.t("قفل", "Lock") },
-                        { id: "suspend", icon: "system-suspend-symbolic", text: root.t("خواب", "Sleep") },
-                        { id: "logout", icon: "system-log-out-symbolic", text: root.t("خروج از حساب", "Log out") },
-                        { id: "reboot", icon: "system-reboot-symbolic", text: root.t("راه‌اندازی دوباره", "Restart") },
-                        { id: "shutdown", icon: "system-shutdown-symbolic", text: root.t("خاموش کردن", "Shut down") }]
-                    PC.ToolButton {
-                        required property var modelData
-                        icon.name: modelData.icon; Accessible.name: modelData.text
-                        PC.ToolTip.text: modelData.text; PC.ToolTip.visible: hovered; PC.ToolTip.delay: 400
-                        onClicked: {
-                            const m = appsModel.systemFavoritesModel
-                            for (let i = 0; i < m.count; i++)
-                                if (m.data(m.index(i, 0), Qt.UserRole + 3) === modelData.id) { root.expanded = false; m.trigger(i, "", null); return }
-                            console.warn("not available:", modelData.id)
-                        }
-                    }
+                // One power button, like Windows: its menu has sleep, restart and shut down, then lock and log out.
+                // The system is asked directly: Plasma's own list of these actions is not built in this menu.
+                PC.ToolButton {
+                    id: power
+                    icon.name: "system-shutdown-symbolic"
+                    text: root.t("خاموش", "Power")
+                    display: PC.AbstractButton.TextBesideIcon
+                    Accessible.name: root.t("خاموش کردن، راه‌اندازی دوباره، خواب", "Shut down, restart, sleep")
+                    checkable: true; checked: powerMenu.status === PlasmaExtras.Menu.Open
+                    onClicked: powerMenu.openRelative()
+                }
+                PlasmaExtras.Menu {
+                    id: powerMenu
+                    visualParent: power
+                    placement: PlasmaExtras.Menu.TopPosedRightAlignedPopup
+                    function act(command) { root.expanded = false; shell.connectSource(command) }
+                    PlasmaExtras.MenuItem { icon: "system-suspend-symbolic"; text: root.t("خواب", "Sleep"); onClicked: powerMenu.act("systemctl suspend") }
+                    PlasmaExtras.MenuItem { icon: "system-reboot-symbolic"; text: root.t("راه‌اندازی دوباره", "Restart"); onClicked: powerMenu.act("qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndReboot") }
+                    PlasmaExtras.MenuItem { icon: "system-shutdown-symbolic"; text: root.t("خاموش کردن", "Shut down"); onClicked: powerMenu.act("qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndShutdown") }
+                    PlasmaExtras.MenuItem { separator: true }
+                    PlasmaExtras.MenuItem { icon: "system-lock-screen-symbolic"; text: root.t("قفل صفحه", "Lock"); onClicked: powerMenu.act("loginctl lock-session") }
+                    PlasmaExtras.MenuItem { icon: "system-log-out-symbolic"; text: root.t("خروج از حساب", "Log out"); onClicked: powerMenu.act("qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout") }
                 }
             }
         }
