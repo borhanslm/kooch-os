@@ -36,6 +36,20 @@ bootscreen() {
   update-initramfs -u > /dev/null 2>&1 || true
   mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1
 }
+# Text still came between the boot menu and the start screen: GRUB's "Loading Linux ...", firmware errors that many
+# laptops report at every start, and a blinking cursor. These options keep the screen clean; errors stay in the log.
+QUIET="loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 plymouth.use-simpledrm"
+quietboot() {
+  [ -e /var/lib/kooch/boot-2 ] && return 0
+  [ -d /run/live ] && return 0
+  [ -f /etc/default/grub ] || return 0
+  sed -i 's/^quiet_boot="0"$/quiet_boot="1"/' /etc/grub.d/10_linux 2>/dev/null || true
+  for o in $QUIET; do
+    grep -q "^GRUB_CMDLINE_LINUX_DEFAULT=.*${o%%=*}" /etc/default/grub && continue
+    sed -i -e "s/^\(GRUB_CMDLINE_LINUX_DEFAULT='[^']*\)'/\1 $o'/" -e "s/^\(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*\)\"/\1 $o\"/" /etc/default/grub
+  done
+  mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-2
+}
 case "$1" in
 triggered) words ;;
 configure)
@@ -44,6 +58,7 @@ configure)
   speed
   keyboard
   bootscreen
+  quietboot
   # Persian names of disks are read again at once, not only after a restart.
   if [ -d /run/udev ]; then udevadm control --reload > /dev/null 2>&1 || true; udevadm trigger --subsystem-match=block --action=change > /dev/null 2>&1 || true; fi
   gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true

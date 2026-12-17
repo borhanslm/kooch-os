@@ -211,8 +211,14 @@ class Vpn(QObject):
 
     @pyqtSlot(str)
     def edit(self, uuid):
-        args = ['systemsettings', 'kcm_networkmanagement'] + (['--args', f'Uuid={uuid}'] if uuid else [])
+        # A window of its own: when Settings was already open, the page used to open behind this window, unseen.
+        args = ['kcmshell6', 'kcm_networkmanagement'] + (['--args', f'Uuid={uuid}'] if uuid else [])
         subprocess.Popen(args, start_new_session=True)
+        if not uuid:
+            self._problem = ''
+            self._note = t('پنجره‌ی شبکه باز می‌شود. دکمه‌ی + پایین آن را بزنید؛ در فهرستی که می‌آید، نوع‌های VPN در بخش پایینی‌اند.',
+                           'The network window opens. Press + at its bottom; the kinds of VPN are in the lower part of the list that comes.')
+            self.changed.emit()
 
 
 app = kit.application('org.kooch.vpn', t('وی‌پی‌ان (فیلترشکن)', 'VPN'), 'network-vpn')

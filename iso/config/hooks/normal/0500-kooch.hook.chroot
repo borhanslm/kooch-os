@@ -120,4 +120,6 @@ apt-get clean
 
 # Boot and shutdown screen: the maker's logo and a spinner instead of black with text (the installer adds "splash").
 plymouth-set-default-theme bgrt
-mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1
+# No "Loading Linux ..." text from GRUB on the way (the installer's grubcfg.conf adds the quiet kernel options).
+sed -i 's/^quiet_boot="0"$/quiet_boot="1"/' /etc/grub.d/10_linux
+mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1 /var/lib/kooch/boot-2

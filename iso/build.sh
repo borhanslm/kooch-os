@@ -35,7 +35,7 @@ lb config noauto \
   --iso-application "KoochOS" \
   --iso-volume "KOOCH_${VERSION/./_}" \
   --image-name kooch \
-  --bootappend-live "boot=live components quiet splash username=kooch user-fullname=Kooch hostname=kooch locales=fa_IR.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle,lv3:ralt_alt timezone=Asia/Tehran"
+  --bootappend-live "boot=live components quiet splash loglevel=3 vt.global_cursor_default=0 username=kooch user-fullname=Kooch hostname=kooch locales=fa_IR.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle,lv3:ralt_alt timezone=Asia/Tehran"
 
 cp -r "$SRC"/config/. config/
 chmod +x config/hooks/normal/*.hook.chroot
