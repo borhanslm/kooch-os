@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Name": "Kooch Language",
+        "Name[fa]": "زبان کوچ",
+        "Description": "Persian or English for the whole computer, in one click",
+        "Description[fa]": "فارسی یا انگلیسی برای همه‌جای کامپیوتر، با یک کلیک",
+        "Icon": "preferences-desktop-locale"
+    },
+    "X-KDE-Keywords": "language,english,persian,farsi,locale",
+    "X-KDE-Keywords[fa]": "زبان,انگلیسی,فارسی,language,english",
+    "X-KDE-System-Settings-Parent-Category": "regionalsettings",
+    "X-KDE-Weight": 1
+}

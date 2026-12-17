@@ -108,7 +108,7 @@ class Internet(QObject):
     @pyqtProperty('QVariant', notify=changed)
     def state(self):
         level, title, text, button = SAY[self._state]
-        return {'level': level, 'title': title, 'text': text.format(name=self._now['name'] if self._now else ''), 'button': button}
+        return {'level': level, 'title': title, 'text': text.format(name='\u2068' + self._now['name'] + '\u2069' if self._now else ''), 'button': button}  # \u2068…\u2069: a Latin name keeps its own order inside Persian
 
     @pyqtProperty(bool, notify=changed)
     def connected(self):
@@ -180,6 +180,10 @@ class Internet(QObject):
             subprocess.Popen(['xdg-open', net.TEST], start_new_session=True)
         elif button == 'dns':
             self.setDns('cloudflare')
+
+    @pyqtSlot()
+    def vpn(self):
+        subprocess.Popen(['/usr/bin/python3', str(HERE.parent / 'vpn' / 'main.py')], start_new_session=True)
 
     @pyqtSlot()
     def settings(self):

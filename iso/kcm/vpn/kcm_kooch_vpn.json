@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Name": "VPN",
+        "Name[fa]": "وی‌پی‌ان (فیلترشکن)",
+        "Description": "Turn a VPN on or off, add one from your provider's file",
+        "Description[fa]": "روشن و خاموش کردن VPN، افزودن از فایل فروشنده",
+        "Icon": "network-vpn"
+    },
+    "X-KDE-Keywords": "vpn,openvpn,wireguard,l2tp,ikev2,proxy",
+    "X-KDE-Keywords[fa]": "وی‌پی‌ان,وی پی ان,فیلترشکن,فیلتر شکن,شکن,پروکسی,vpn,openvpn,wireguard",
+    "X-KDE-System-Settings-Parent-Category": "networksettings",
+    "X-KDE-Weight": 2
+}

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=VPN
+Name[fa]=وی‌پی‌ان (فیلترشکن)
+GenericName=VPN
+GenericName[fa]=فیلترشکن
+Comment=Turn a VPN on or off, add one from your provider's file
+Comment[fa]=روشن و خاموش کردن VPN، افزودن از فایل فروشنده
+Exec=/usr/bin/python3 /usr/share/kooch/apps/vpn/main.py %f
+Icon=network-vpn
+Categories=Settings;Network;
+MimeType=application/x-openvpn-profile;
+Keywords=vpn;openvpn;wireguard;l2tp;ikev2;cisco;proxy;filter;وی پی ان;وی‌پی‌ان;فیلترشکن;فیلتر شکن;شکن;پروکسی;ovpn;

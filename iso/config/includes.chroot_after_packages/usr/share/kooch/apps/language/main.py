@@ -2,6 +2,7 @@
 """Persian or English for the whole computer, in one click: menus and windows, dates and numbers, the login screen.
   main.py                 the window
   main.py --set fa|en     the same without a window (the login screen part asks for the administrator password)
+  main.py --person fa|en  only this person's language, without the login screen
 """
 import os
 import subprocess
@@ -45,6 +46,13 @@ def set_system(code):
     r = subprocess.run(['pkexec', '/usr/sbin/kooch-language', code], capture_output=True, text=True)
     return r.returncode == 0
 
+
+if sys.argv[1:2] == ['--person']:
+    # Only this person's menus, windows, dates and numbers (the Settings page asks for the login screen itself).
+    if sys.argv[2:] and sys.argv[2] in LANGS:
+        set_person(sys.argv[2])
+        sys.exit(0)
+    sys.exit(__doc__)
 
 if sys.argv[1:2] == ['--set']:
     if sys.argv[2:] and sys.argv[2] in LANGS:

@@ -53,6 +53,16 @@ QQC.ApplicationWindow {
                         onToggled: { const want = checked; checked = Qt.binding(() => internet.switching); internet.setSwitching(want) } } }
             }
 
+            Rectangle {
+                Layout.fillWidth: true; implicitHeight: vp.implicitHeight + win.u * 1.4; radius: 16; color: win.card
+                RowLayout { id: vp; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u } spacing: win.u
+                    Kirigami.Icon { source: "network-vpn"; implicitWidth: win.u * 1.6; implicitHeight: implicitWidth }
+                    ColumnLayout { spacing: 2
+                        T { font.weight: Font.Bold; text: win.t("وی‌پی‌ان (فیلترشکن)", "VPN") }
+                        T { opacity: 0.8; font.pixelSize: win.u * 0.78; text: win.t("روشن و خاموش کردن، و افزودن از فایلی که فروشنده داده است.", "Turn it on or off, and add one from your provider's file.") } }
+                    Pill { main: true; text: win.t("باز کردن", "Open"); onClicked: internet.vpn() } }
+            }
+
             RowLayout { T { font.weight: Font.Bold; text: win.t("وای‌فای‌های شما، به ترتیب", "Your Wi-Fi networks, in order") }
                 Pill { text: win.t("تنظیم کامل شبکه", "All network settings"); onClicked: internet.settings() } }
             T { visible: internet.networks.length === 0 && !internet.busy; opacity: 0.75; text: win.t("هنوز به وای‌فایی وصل نشده‌اید. از نشان شبکه کنار ساعت شروع کنید.", "No Wi-Fi was used yet. Start from the network sign next to the clock.") }
