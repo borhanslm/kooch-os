@@ -39,6 +39,10 @@ lb config noauto \
 
 cp -r "$SRC"/config/. config/
 chmod +x config/hooks/normal/*.hook.chroot
+# live-build deletes every compiled Python file and every icon cache to make the image smaller. Then every Python
+# program (Kooch's windows, the installer, Python itself) is compiled again at each start, because a person cannot
+# write next to system files, and GTK programs look through every icon. Both cost seconds on a slow laptop.
+rm -f config/hooks/normal/9000-remove-gnome-icon-cache.hook.chroot config/hooks/normal/9010-remove-python-pyc.hook.chroot
 root=config/includes.chroot_after_packages
 
 # Look and layout, generated from iso/theme. Colours start from Debian's arc-theme package.

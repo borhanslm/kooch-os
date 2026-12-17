@@ -7,6 +7,7 @@ On an installed computer the package runs it with --again after every update, be
 Files that did not change are left alone, and every file is exchanged in one step: running programs keep the one they use.
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -79,6 +80,11 @@ def write_mo(path, cat):
 
 # --- sentences ------------------------------------------------------------------------------
 TEXT = {k.replace('&', ''): v for k, v in words('kde-fa.txt').items()}
+# Sentences that hold "=" themselves (links, HTML) live in a second file, English and Persian split by a tab.
+for line in (HERE / 'kde-fa-tab.txt').read_text(encoding='utf-8').split('\n'):
+    if line and not line.startswith('#') and '\t' in line:
+        en, fa = line.split('\t', 1)
+        TEXT[en.replace('\\n', '\n').replace('&', '')] = fa.replace('\\n', '\n')
 added = files = 0
 # Catalogues of other languages tell which sentences exist; Ukrainian and Dutch are the most complete.
 names = {Path(p).name for lang in ('uk', 'nl', 'de') for p in glob.glob(str(LOCALE / lang / 'LC_MESSAGES/*.mo'))}
@@ -283,6 +289,16 @@ for f in [*glob.glob(str(ROOT / 'usr/share/systemsettings/categories/*.desktop')
     if en and en[1] in NAMES:
         desktop_name(Path(f), NAMES[en[1]])
 
+# What to do with a phone, a camera or a USB stick when it is plugged in: every named part of these files.
+SOLID = {'Browse Files with File Manager': 'دیدن فایل‌ها در «فایل‌ها»', 'Open with File Manager': 'باز کردن در «فایل‌ها»',
+         'Reformat or Edit with Partition Manager': 'فرمت یا ویرایش با «مدیریت پارتیشن»', 'Download Photos with Gwenview': 'برداشتن عکس‌ها با «عکس‌ها»'}
+for f in glob.glob(str(ROOT / 'usr/share/solid/actions/*.desktop')):
+    text = Path(f).read_text(encoding='utf-8')
+    new = re.sub(r'^Name\[fa[^\]]*\]=.*\n', '', text, flags=re.M)
+    new = re.sub(r'^Name=(.*)$', lambda m: f'{m[0]}\nName[fa]={SOLID[m[1]]}' if m[1] in SOLID else m[0], new, flags=re.M)
+    if new != text:
+        put(Path(f), new)
+
 # Programs get names that say what they do, as on the old desktop.
 APPS = {
     'org.kde.dolphin': 'فایل‌ها', 'org.kde.konsole': 'ترمینال', 'org.kde.kate': 'یادداشت', 'org.kde.gwenview': 'عکس‌ها', 'org.kde.okular': 'خواندن PDF', 'org.kde.ark': 'فایل فشرده', 'org.kde.kcalc': 'ماشین‌حساب',
@@ -307,9 +323,25 @@ for name in ('org.kde.discover', 'org.kde.kdeconnect.sms', 'org.gnome.ColorProfi
         text = re.sub(r'^NoDisplay=.*\n', '', d.read_text(encoding='utf-8'), flags=re.M)
         put(d, text.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1))
 
+# Kooch's own lock screen (Dawn style, sharp wallpaper, no blue). It keeps Plasma's unlocking logic, so it is put
+# in place only over the Plasma lock screen it was made from; a newer Plasma keeps its own until Kooch catches up.
+lock = ROOT / 'usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen'
+ours = ROOT / 'usr/share/kooch/lockscreen'
+KNOWN_LOCK = {'7154011ec3f7bd6985577293f0bb8de7da27e259de05917b3074cf39221a6d17'}  # Plasma 6.3 LockScreenUi.qml
+kooch_lock = False
+if lock.is_dir() and ours.is_dir():
+    ui = (lock / 'LockScreenUi.qml').read_bytes()
+    if hashlib.sha256(ui).hexdigest() in KNOWN_LOCK or ui == (ours / 'LockScreenUi.qml').read_bytes():
+        for f in ('LockScreenUi.qml', 'MainBlock.qml', 'NoPasswordUnlock.qml'):
+            put(lock / f, (ours / f).read_bytes())
+        put(lock / 'jalali.js', (ROOT / 'usr/share/plasma/plasmoids/org.kooch.clock/contents/code/jalali.js').read_bytes())
+        kooch_lock = True
+    else:
+        print('lock screen: Plasma has a newer one; it stays as it is')
+
 # The lock screen speaks of a fingerprint and a smart card on every computer, with or without a reader. Both still work.
 m = ROOT / 'usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/MainBlock.qml'
-if m.exists():
+if m.exists() and not kooch_lock:
     text = m.read_text(encoding='utf-8')
     new = re.sub(r'\n    FailableLabel \{\n        kind: ScreenLocker\.Authenticator\.(Fingerprint|Smartcard)\n[^}]*\}', '', text)
     must(AGAIN or new != text, 'the lock screen has changed')

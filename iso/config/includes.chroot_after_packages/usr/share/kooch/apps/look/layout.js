@@ -23,6 +23,8 @@ function tasks(bar) {
     var t = bar.addWidget("org.kde.plasma.icontasks");
     t.currentConfigGroup = ["General"];
     t.writeConfig("launchers", pinned);
+    t.writeConfig("sortingStrategy", 1);
+    t.writeConfig("separateLaunchers", false);
 }
 function add(bar, names) { for (var n = 0; n < names.length; n++) bar.addWidget(names[n]); }
 

@@ -46,6 +46,10 @@ network-manager
 wpasupplicant
 bluez
 pipewire-audio
+# The test sound of the Sound settings page plays through these; without them it says "No such driver".
+libcanberra-pulse
+# Names of sound devices (Speakers, Headphones…) come with this, so Kooch can give them Persian names.
+libpipewire-0.3-common
 alsa-utils
 cups
 cups-client

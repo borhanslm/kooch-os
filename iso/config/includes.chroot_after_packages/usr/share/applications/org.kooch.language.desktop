@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Language
+Name[fa]=زبان
+Comment=Persian or English for the whole computer
+Comment[fa]=فارسی یا انگلیسی برای همه‌جای کامپیوتر
+Exec=/usr/bin/python3 /usr/share/kooch/apps/language/main.py
+Icon=preferences-desktop-locale
+Categories=Settings;
+Keywords=language;english;persian;farsi;locale;زبان;انگلیسی;فارسی;

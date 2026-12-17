@@ -1,0 +1,11 @@
+#!/bin/sh
+# The language of the login screen and of system messages: kooch-language fa|en   (run through pkexec)
+set -e
+case "$1" in
+fa) lang=fa_IR.UTF-8 ;;
+en) lang=en_US.UTF-8 ;;
+*) echo "usage: kooch-language fa|en" >&2; exit 2 ;;
+esac
+printf 'LANG=%s\n' "$lang" > /etc/default/locale.kooch && mv /etc/default/locale.kooch /etc/default/locale
+[ -e /etc/locale.conf ] && printf 'LANG=%s\n' "$lang" > /etc/locale.conf
+exit 0

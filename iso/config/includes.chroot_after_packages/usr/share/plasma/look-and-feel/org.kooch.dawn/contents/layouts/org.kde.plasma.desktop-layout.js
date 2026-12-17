@@ -20,6 +20,9 @@ menu.writeConfig("global", "Alt+F1");
 
 var tasks = bar.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
+// Any icon can be dragged to any place, pinned or open: manual order, pinned and open ones mixed.
+tasks.writeConfig("sortingStrategy", 1);
+tasks.writeConfig("separateLaunchers", false);
 tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox-esr.desktop", "applications:libreoffice-writer.desktop", "applications:org.kde.gwenview.desktop", "applications:org.kooch.store.desktop", "applications:systemsettings.desktop"]);
 
 bar.addWidget("org.kde.plasma.panelspacer");

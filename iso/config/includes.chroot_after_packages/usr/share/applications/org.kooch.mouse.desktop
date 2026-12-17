@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mouse and Touchpad
+Name[fa]=ماوس و تاچ‌پد
+Comment=Pointer speed, buttons, scrolling, tapping and pointer size
+Comment[fa]=سرعت نشانگر، دکمه‌ها، کشیدن صفحه، ضربه و اندازه‌ی نشانگر
+Exec=/usr/bin/python3 /usr/share/kooch/apps/mouse/main.py
+Icon=input-mouse
+Categories=Settings;HardwareSettings;
+Keywords=mouse;touchpad;pointer;cursor;click;scroll;ماوس;موس;تاچ‌پد;نشانگر;کلیک;

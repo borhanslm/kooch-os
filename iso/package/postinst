@@ -7,11 +7,23 @@ words() {
   python3 /usr/share/kooch/l10n/apply.py --again > /var/log/kooch-words.log 2>&1 || true
   python3 /usr/share/kooch/l10n/kde.py --again >> /var/log/kooch-words.log 2>&1 || true
 }
+# Images up to 0.8 came without compiled Python files and icon caches, so programs started slowly.
+# Made once here; files that change later are compiled again by Debian's own packages.
+speed() {
+  [ -e /var/lib/kooch/speed-1 ] && return 0
+  lib=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["stdlib"])' 2>/dev/null) || lib=
+  python3 -m compileall -q -j 0 -x '/(test|tests|idle_test)/' $lib /usr/lib/python3/dist-packages /usr/share/kooch > /dev/null 2>&1 || true
+  for d in /usr/share/icons/*/; do
+    [ -f "$d/index.theme" ] && gtk-update-icon-cache -q -f "$d" > /dev/null 2>&1 || true
+  done
+  mkdir -p /var/lib/kooch && touch /var/lib/kooch/speed-1
+}
 case "$1" in
 triggered) words ;;
 configure)
   sh /usr/share/kooch/identity.sh
   words
+  speed
   gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
   if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
   systemctl enable kooch-restore.timer kooch-graphics.service > /dev/null 2>&1 || true
