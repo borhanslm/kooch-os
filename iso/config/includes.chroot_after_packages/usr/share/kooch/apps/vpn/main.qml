@@ -21,6 +21,14 @@ QQC.ApplicationWindow {
     readonly property var on: vpn.items.find(x => x.on)
     readonly property var starting: vpn.items.find(x => x.starting)
 
+    // Once something was added, the form closes and forgets what was typed.
+    Connections {
+        target: vpn
+        function onChanged() {
+            if (vpn.note !== "" && vpn.busy === "") { add.way = ""; address.text = ""; suser.text = ""; spass.text = ""; spsk.text = ""; sname.text = "" }
+        }
+    }
+
     FileDialog {
         id: pick
         title: win.t("فایل VPN را انتخاب کنید", "Choose the VPN file")
@@ -87,16 +95,51 @@ QQC.ApplicationWindow {
             // Add one.
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: add.implicitHeight + win.u * 2; radius: 16; color: win.card
-                ColumnLayout { id: add; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 1.1 } spacing: win.u * 0.6
+                ColumnLayout { id: add; property string way: ""; property string kind: "cisco"; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: win.u * 1.1 } spacing: win.u * 0.6
                     T { font.weight: Font.Bold; text: win.t("افزودن وی‌پی‌ان", "Add a VPN") }
 
+                    // What did the seller give? Each answer opens its own short form.
                     ColumnLayout { visible: vpn.ready.path === ""; spacing: win.u * 0.6; Layout.fillWidth: true
-                        T { opacity: 0.8; font.pixelSize: win.u * 0.8
-                            text: win.t("بیشتر فروشنده‌ها یک فایل OpenVPN (‎.ovpn) یا WireGuard (‎.conf) می‌دهند. همان را اینجا بیاورید.",
-                                        "Most providers give an OpenVPN (.ovpn) or WireGuard (.conf) file. Bring it here.") }
+                        T { opacity: 0.85; font.pixelSize: win.u * 0.82; text: win.t("فروشنده‌ی VPN چه چیزی به شما داده است؟", "What did your VPN seller give you?") }
                         Flow { Layout.fillWidth: true; spacing: win.u * 0.5
+                            Choice { way: "file"; text: win.t("یک فایل یا متن آن", "A file, or its text") }
+                            Choice { way: "server"; text: win.t("نشانی سرور، نام کاربری و رمز", "A server, user name and password") }
+                            Choice { way: "link"; text: win.t("یک لینک (vless، vmess…)", "A link (vless, vmess…)") } }
+
+                        ColumnLayout { visible: add.way === "file"; spacing: win.u * 0.45; Layout.fillWidth: true
+                            T { opacity: 0.75; font.pixelSize: win.u * 0.78
+                                text: win.t("فایل OpenVPN (‎.ovpn) یا WireGuard (‎.conf) را انتخاب کنید. اگر متن فایل را در پیام‌رسان گرفته‌اید، کل آن را در کادر پایین بچسبانید.",
+                                            "Choose the OpenVPN (.ovpn) or WireGuard (.conf) file. If you got the text of the file in a chat, paste all of it in the box below.") }
                             Pill { main: true; text: win.t("انتخاب فایل VPN…", "Choose a VPN file…"); onClicked: pick.open() }
-                            Pill { text: win.t("نوع‌های دیگر (L2TP، IKEv2، Cisco، SSTP…)", "Other kinds (L2TP, IKEv2, Cisco, SSTP…)"); onClicked: vpn.edit("") } } }
+                            QQC.TextArea { id: pasted; Layout.fillWidth: true; Layout.preferredHeight: win.u * 5; wrapMode: TextEdit.WrapAnywhere
+                                placeholderText: win.t("یا متن فایل را اینجا بچسبانید (Ctrl+V)", "Or paste the text of the file here (Ctrl+V)")
+                                LayoutMirroring.enabled: false; horizontalAlignment: Text.AlignLeft; font.pixelSize: win.u * 0.76 }
+                            Pill { visible: pasted.text.trim() !== ""; main: true; text: win.t("ادامه", "Continue"); onClicked: { vpn.paste(pasted.text); pasted.text = "" } } }
+
+                        ColumnLayout { visible: add.way === "server"; spacing: win.u * 0.4; Layout.fillWidth: true
+                            Label { text: win.t("نوع (فروشنده می‌گوید)", "Kind (your seller says which)") }
+                            Flow { Layout.fillWidth: true; spacing: win.u * 0.4
+                                Repeater { model: [{ id: "cisco", name: "Cisco AnyConnect" }, { id: "l2tp", name: "L2TP/IPsec" }, { id: "sstp", name: "SSTP" }, { id: "ikev2", name: "IKEv2" }]
+                                    Pill { required property var modelData; main: add.kind === modelData.id; text: modelData.name; onClicked: add.kind = modelData.id } } }
+                            Label { text: win.t("نشانی سرور", "Server address") }
+                            Field { id: address; placeholderText: "vpn.example.com" }
+                            Label { visible: add.kind !== "cisco"; text: win.t("نام کاربری", "User name") }
+                            Field { id: suser; visible: add.kind !== "cisco" }
+                            Label { visible: add.kind !== "cisco"; text: win.t("رمز", "Password") }
+                            Field { id: spass; visible: add.kind !== "cisco"; echoMode: TextInput.Password }
+                            Label { visible: add.kind === "l2tp"; text: win.t("کلید مشترک (PSK، اگر فروشنده داده است)", "Shared key (PSK, if your seller gave one)") }
+                            Field { id: spsk; visible: add.kind === "l2tp"; echoMode: TextInput.Password }
+                            T { visible: add.kind === "cisco"; opacity: 0.7; font.pixelSize: win.u * 0.76
+                                text: win.t("نام کاربری و رمز Cisco هنگام اولین وصل شدن پرسیده می‌شود.", "The Cisco user name and password are asked the first time it connects.") }
+                            Label { text: win.t("نام (دلخواه)", "Name (any)") }
+                            QQC.TextField { id: sname; Layout.fillWidth: true }
+                            Pill { main: true; enabled: address.text.trim() !== "" && vpn.busy === ""; text: win.t("افزودن", "Add")
+                                onClicked: { vpn.server(add.kind, sname.text, address.text, suser.text, spass.text, spsk.text); spass.text = ""; spsk.text = "" } } }
+
+                        T { visible: add.way === "link"; opacity: 0.8; font.pixelSize: win.u * 0.8
+                            text: win.t("لینک‌های V2Ray (vless، vmess، trojan…) هنوز در کوچ کار نمی‌کنند. از فروشنده یک فایل OpenVPN یا WireGuard، یا سرور و رمز Cisco یا L2TP بخواهید؛ بیشتر فروشنده‌ها این‌ها را هم دارند.",
+                                        "V2Ray links (vless, vmess, trojan…) do not work in KoochOS yet. Ask the seller for an OpenVPN or WireGuard file, or a Cisco or L2TP server and password; most sellers have these too.") }
+                        Pill { text: win.t("تنظیم پیشرفته (همه‌ی نوع‌ها)", "Advanced (every kind)"); onClicked: vpn.edit("") } }
 
                     ColumnLayout { visible: vpn.ready.path !== ""; spacing: win.u * 0.5; Layout.fillWidth: true
                         T { opacity: 0.8; font.pixelSize: win.u * 0.8
@@ -120,6 +163,17 @@ QQC.ApplicationWindow {
         }
     }
 
+    component Choice: QQC.AbstractButton {
+        id: ch
+        property string way
+        implicitHeight: win.u * 2.6; implicitWidth: lab2.implicitWidth + win.u * 2
+        hoverEnabled: true; focusPolicy: Qt.StrongFocus
+        onClicked: add.way = way
+        background: Rectangle { radius: 12; color: add.way === ch.way ? Qt.alpha(win.sun, 0.25) : Qt.tint(win.card, Qt.alpha(win.ink, ch.hovered ? 0.14 : 0.07))
+            border { width: add.way === ch.way || ch.visualFocus ? 2 : 0; color: win.sun } }
+        contentItem: Text { id: lab2; text: ch.text; color: win.ink; font.pixelSize: win.u * 0.84; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+    }
+    component Field: QQC.TextField { Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; LayoutMirroring.enabled: false }
     component T: Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; color: win.ink; wrapMode: Text.Wrap; font.pixelSize: win.u * 0.86; lineHeight: 1.2 }
     component Label: Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; color: win.ink; opacity: 0.8; font.pixelSize: win.u * 0.76 }
     component Pill: QQC.AbstractButton {

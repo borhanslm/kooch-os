@@ -42,7 +42,7 @@ def problem(r):
         return t('رمز یا نام کاربری داده نشد.', 'No password or user name was given.')
     if 'timeout' in text.lower() or 'timed out' in text.lower():
         return t('سرور VPN جواب نداد. اینترنت را ببینید، یا یک سرور دیگر امتحان کنید.', 'The VPN server did not answer. Check the internet, or try another server.')
-    if 'Not authorized' in text:
+    if 'Not authorized' in text or 'Insufficient privileges' in text:
         return t('اجازه داده نشد.', 'It was not allowed.')
     return text.replace('Error: ', '')[-220:] or t('انجام نشد.', 'It did not work.')
 
@@ -202,6 +202,66 @@ class Vpn(QObject):
                 return bad
             self._ready = ''
             self._note = t(f'افزوده شد: «\u2068{name}\u2069». حالا با کلیدش روشنش کنید.', f'Added: “{name}”. Now turn it on with its switch.')
+            return ''
+        self.work('', job)
+
+    @pyqtSlot(str)
+    def paste(self, text):
+        """The text of a VPN file, as sellers often send it in a chat. It is kept as a file and added like one."""
+        text = text.strip()
+        if re.match(r'(vless|vmess|trojan|ss|ssr|hysteria2?|tuic)://', text, re.I):
+            self._problem = t('این یک لینک V2Ray است (vless، vmess، trojan…). کوچ هنوز این نوع را نمی‌شناسد؛ از فروشنده فایل OpenVPN یا WireGuard، یا سرور و رمز Cisco/L2TP بخواهید.',
+                              'This is a V2Ray link (vless, vmess, trojan…). KoochOS does not know this kind yet; ask the seller for an OpenVPN or WireGuard file, or a Cisco/L2TP server and password.')
+            self.changed.emit()
+            return
+        wireguard = bool(re.search(r'^\s*\[Interface\]', text, re.M))
+        folder = Path.home() / '.local/share/kooch/vpn'
+        folder.mkdir(parents=True, exist_ok=True)
+        n = len(list(folder.iterdir())) + 1
+        f = folder / (f'vpn{n}.conf' if wireguard else f'vpn{n}.ovpn')
+        f.write_text(text + '\n', encoding='utf-8')
+        f.chmod(0o600)
+        self.choose(str(f))
+        if not look_at(str(f))['kind']:
+            f.unlink(missing_ok=True)
+            self._ready = ''
+            self._problem = t('این متن، متن فایل VPN نیست. کل متن فایل را، از اول تا آخر، کپی کنید.',
+                              'This text is not the text of a VPN file. Copy the whole file, from start to end.')
+            self.changed.emit()
+
+    @pyqtSlot(str, str, str, str, str, str)
+    def server(self, kind, name, address, user, password, key):
+        """A VPN made of a server address, a user name and a password: Cisco AnyConnect, L2TP, SSTP or IKEv2."""
+        address = re.sub(r'^\w+://', '', address.strip()).strip('/')
+        user, name = user.strip(), name.strip() or address
+        if not address:
+            self._problem = t('نشانی سرور را بنویسید.', 'Write the server address.')
+            self.changed.emit()
+            return
+        host = address.split('/')[0]
+        if kind == 'cisco':  # the user name and password are asked by the network sign when it connects
+            data, secrets = f'gateway={address},protocol=anyconnect', ''
+        elif kind == 'l2tp':
+            data = f'gateway={host.split(":")[0]},user={user},password-flags=0' + (',ipsec-enabled=yes,ipsec-psk-flags=0' if key else '')
+            secrets = f'password={password}' + (f',ipsec-psk={key}' if key else '')
+        elif kind == 'sstp':
+            data, secrets = f'gateway={host},user={user},password-flags=0', f'password={password}'
+        elif kind == 'ikev2':
+            data, secrets = f'address={host.split(":")[0]},user={user},method=eap,virtual=yes,encap=yes,password-flags=0', f'password={password}'
+        else:
+            return
+        service = {'cisco': 'openconnect', 'l2tp': 'l2tp', 'sstp': 'sstp', 'ikev2': 'strongswan'}[kind]
+
+        def job():
+            args = ['connection', 'add', 'type', 'vpn', 'vpn-type', service, 'con-name', name, 'ifname', '*',
+                    'connection.autoconnect', 'no', 'vpn.data', data]
+            if secrets:
+                args += ['vpn.secrets', secrets]
+            bad = problem(nm(*args))
+            if bad:
+                return bad
+            self._note = t(f'افزوده شد: «⁨{name}⁩». حالا با کلیدش روشنش کنید.', f'Added: “{name}”. Now turn it on with its switch.') + \
+                (t(' هنگام وصل شدن، نام کاربری و رمز یک بار پرسیده می‌شود.', ' The user name and password are asked once when it connects.') if kind == 'cisco' else '')
             return ''
         self.work('', job)
 

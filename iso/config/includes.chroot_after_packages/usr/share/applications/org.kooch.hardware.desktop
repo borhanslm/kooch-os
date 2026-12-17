@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hardware check
+Name[fa]=بررسی سخت‌افزار
+Comment=Does every part of this computer work? Graphics, Wi-Fi, sound, camera, battery, sleep
+Comment[fa]=همه‌ی بخش‌های این کامپیوتر کار می‌کنند؟ گرافیک، وای‌فای، صدا، دوربین، باتری، خواب
+Exec=/usr/bin/python3 /usr/share/kooch/apps/hardware/main.py
+Icon=computer
+Categories=Settings;System;
+Keywords=hardware;driver;test;wifi;sound;camera;battery;سخت افزار;سخت‌افزار;درایور;آزمایش;صدا;دوربین;باتری;وای فای;گزارش;
