@@ -5,7 +5,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-/mnt/f/kooch/out}
 WORK=${WORK:-/srv/kooch}
-VERSION=0.8
+VERSION=0.9
 export TMPDIR=$WORK/tmp
 mkdir -p "$OUT" "$WORK/lb" "$TMPDIR"
 

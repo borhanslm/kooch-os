@@ -9,6 +9,7 @@ DPage {
     help: dawn.t("این آخرین صفحه پیش از نصب است. برای عوض کردن هر کدام، «برگشت» را بزنید.", "This is the last page before installing. Press “Back” to change anything.")
 
     property bool erases: false
+    property bool locked: false
     property string person
     property string login
     // The engine does not call onActivate on this page, so the step number is the signal.
@@ -16,6 +17,7 @@ DPage {
     onActiveChanged: if (active) {
         const choice = Global.value("partitionChoices")
         erases = !!choice && (choice.install === "erase" || choice.install === "replace")
+        locked = !!Global.value("enableLuksAutomatedPartitioning")
         person = Global.value("fullname") || ""
         login = Global.value("username") || ""
     }
@@ -30,6 +32,12 @@ DPage {
             width: parent.width; danger: true
             text: p.dawn.t("<b>فایل‌هایی که روی بخش انتخاب‌شده هستند پاک می‌شوند و برنمی‌گردند.</b><br/>اگر چیزی را لازم دارید، همین حالا «انصراف» را بزنید و اول نسخه‌ی پشتیبان بگیرید.",
                            "<b>The files on the part of the disk you chose will be erased for good.</b><br/>If you need any of them, press “Cancel” now and back them up first.")
+        }
+        DNote {
+            visible: p.locked
+            width: parent.width
+            text: p.dawn.t("<b>دیسک رمزگذاری می‌شود.</b> هر بار که کامپیوتر روشن می‌شود، رمز دیسک پرسیده می‌شود. اگر این رمز را فراموش کنید، فایل‌ها برنمی‌گردند؛ آن را جایی امن بنویسید.",
+                           "<b>The disk will be encrypted.</b> Its password is asked every time the computer starts. If you forget it, the files cannot be recovered; write it down somewhere safe.")
         }
         DNote {
             width: parent.width
