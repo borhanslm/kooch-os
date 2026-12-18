@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Battery
+Name[fa]=باتری
+Comment=Charge, battery health and battery protection
+Comment[fa]=شارژ، سلامت باتری و محافظت از باتری
+Exec=/usr/bin/python3 /usr/share/kooch/apps/battery/main.py
+Icon=battery
+Categories=Settings;System;
+Keywords=battery;health;charge;limit;conservation;باتری;شارژ;سلامت;محافظت;

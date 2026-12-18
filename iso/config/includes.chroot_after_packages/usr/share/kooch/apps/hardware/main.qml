@@ -69,6 +69,7 @@ QQC.ApplicationWindow {
                             T { font.weight: Font.DemiBold; text: row.modelData.title; opacity: row.modelData.state === "none" ? 0.6 : 1 }
                             T { visible: text !== ""; opacity: 0.72; font.pixelSize: win.u * 0.76; text: row.modelData.text } }
                         Pill { visible: row.modelData.action !== ""; main: true; text: row.modelData.action; onClicked: check.act(row.modelData.key) }
+                        Pill { visible: !!row.modelData.open; text: row.modelData.open || ""; onClicked: check.battery() }
                         Pill { visible: row.modelData.ask === true; text: win.t("بله، کار کرد", "Yes, it works"); onClicked: check.tell(row.modelData.key, true) }
                         Pill { visible: row.modelData.ask === true; text: win.t("نه", "No"); onClicked: check.tell(row.modelData.key, false) }
                     }

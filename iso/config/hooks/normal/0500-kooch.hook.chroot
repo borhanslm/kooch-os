@@ -66,7 +66,7 @@ done
 # Firewall on from the first boot: nothing comes in unless asked for, everything may go out.
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 systemctl enable ufw.service
-systemctl enable kooch-restore.timer kooch-graphics.service kooch-disk-name.service
+systemctl enable kooch-restore.timer kooch-graphics.service kooch-disk-name.service kooch-battery.service
 systemctl --global enable kooch-update-ask.timer
 python3 -m py_compile /usr/share/kooch/apps/*/*.py /usr/share/kooch/apps/kit/__init__.py /usr/sbin/kooch-restore /usr/sbin/kooch-update
 rm -rf /usr/sbin/__pycache__

@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+"""Battery protection: the battery is charged only part of the way, so it wears out more slowly on a laptop
+that stays on the charger.
+
+  kooch-battery status       JSON, also for people without administrator rights
+  kooch-battery on|off       needs administrator rights (polkit allows the person at the computer)
+  kooch-battery restore      at start-up: puts back the last choice (some laptops forget it)
+
+Lenovo IdeaPad and similar: the firmware's "conservation mode" (about 60%), through the ideapad_laptop driver.
+Other laptops: the charge limit of the battery (80%), where the driver offers one (ThinkPad, ASUS, Dell, …).
+"""
+import glob
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(os.environ.get('KOOCH_BATTERY_ROOT', '/'))  # another root only for tests
+CHOICE = ROOT / 'etc/kooch/battery-protection'
+LIMIT, START = 80, 75
+
+
+def ideapad():
+    found = glob.glob(str(ROOT / 'sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode'))
+    return Path(found[0]) if found else None
+
+
+def batteries():
+    return sorted(p for p in (ROOT / 'sys/class/power_supply').glob('BAT*') if (p / 'type').exists())
+
+
+def threshold():
+    for b in batteries():
+        if (b / 'charge_control_end_threshold').exists():
+            return b
+    return None
+
+
+def read(p):
+    try:
+        return p.read_text().strip()
+    except OSError:
+        return ''
+
+
+def status():
+    out = {'kind': 'none', 'on': False, 'limit': 0}
+    if (c := ideapad()):
+        out.update(kind='ideapad', on=read(c) == '1', limit=60)
+    elif (b := threshold()):
+        end = read(b / 'charge_control_end_threshold')
+        out.update(kind='threshold', on=end.isdigit() and int(end) < 100, limit=int(end) if end.isdigit() and int(end) < 100 else LIMIT)
+    bats = batteries()
+    if bats:
+        b = bats[0]
+        cap = read(b / 'capacity')
+        full = read(b / 'energy_full') or read(b / 'charge_full')
+        design = read(b / 'energy_full_design') or read(b / 'charge_full_design')
+        out['charge'] = int(cap) if cap.isdigit() else None
+        out['health'] = round(100 * int(full) / int(design)) if full.isdigit() and design.isdigit() and int(design) else None
+        out['state'] = read(b / 'status')
+        cycles = read(b / 'cycle_count')
+        out['cycles'] = int(cycles) if cycles.isdigit() and int(cycles) > 0 else None
+    return out
+
+
+def write(p, value):
+    p.write_text(str(value))
+
+
+def turn(on):
+    if (c := ideapad()):
+        write(c, 1 if on else 0)
+    elif (b := threshold()):
+        # The start threshold first when lowering, the end threshold first when raising, or the driver refuses.
+        start = b / 'charge_control_start_threshold'
+        if on:
+            if start.exists():
+                write(start, START)
+            write(b / 'charge_control_end_threshold', LIMIT)
+        else:
+            write(b / 'charge_control_end_threshold', 100)
+            if start.exists():
+                write(start, 0)
+    else:
+        sys.exit('این لپ‌تاپ محافظت از باتری ندارد.|This laptop has no battery protection.')
+    CHOICE.parent.mkdir(parents=True, exist_ok=True)
+    CHOICE.write_text('on\n' if on else 'off\n')
+
+
+action = sys.argv[1] if len(sys.argv) > 1 else 'help'
+if action == 'status':
+    print(json.dumps(status()))
+elif 'KOOCH_BATTERY_ROOT' not in os.environ and os.geteuid() != 0:
+    sys.exit('Administrator rights are needed.')
+elif action in ('on', 'off'):
+    try:
+        turn(action == 'on')
+    except OSError as e:
+        sys.exit(f'لپ‌تاپ این تنظیم را نپذیرفت.|The laptop did not accept this setting.\n{e}')
+elif action == 'restore':
+    choice = read(CHOICE)
+    if choice in ('on', 'off') and status()['kind'] != 'none':
+        try:
+            turn(choice == 'on')
+        except OSError:
+            pass
+else:
+    sys.exit(__doc__)

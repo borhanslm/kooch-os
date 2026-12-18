@@ -222,7 +222,8 @@ class Check(QObject):
                     state, title, text = WARN, name, str(e)[-120:]
                 self._rows[key] = {'key': key, 'name': name, 'icon': icon, 'state': state, 'title': title, 'text': text,
                                    'action': ACTIONS.get(key, '') if state == ASK else '', 'answered': False,
-                                   'ask': state == ASK and key in ('sleep', 'brightness')}
+                                   'ask': state == ASK and key in ('sleep', 'brightness'),
+                                   'open': t('محافظت از باتری', 'Battery protection') if key == 'battery' and state != NONE else ''}
             self._busy = False
             self.again.emit()
             if self._rows.get('brightness', {}).get('state') == ASK:
@@ -342,6 +343,10 @@ class Check(QObject):
         path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         self._saved = str(path)
         self.changed.emit()
+
+    @pyqtSlot()
+    def battery(self):
+        subprocess.Popen(['/usr/bin/python3', str(HERE.parent / 'battery' / 'main.py')], start_new_session=True)
 
     @pyqtSlot()
     def show(self):

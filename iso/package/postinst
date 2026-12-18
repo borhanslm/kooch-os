@@ -72,7 +72,7 @@ configure)
   if [ -d /run/udev ]; then udevadm control --reload > /dev/null 2>&1 || true; udevadm trigger --subsystem-match=block --action=change > /dev/null 2>&1 || true; fi
   gtk-update-icon-cache -q -f /usr/share/icons/Kooch || true
   if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
-  systemctl enable kooch-restore.timer kooch-graphics.service kooch-disk-name.service > /dev/null 2>&1 || true
+  systemctl enable kooch-restore.timer kooch-graphics.service kooch-disk-name.service kooch-battery.service > /dev/null 2>&1 || true
   [ -d /run/live ] || sh /usr/lib/kooch/disk-name > /dev/null 2>&1 || true
   systemctl --global enable kooch-update-ask.timer > /dev/null 2>&1 || true
   if [ -s /boot/grub/grub.cfg ] && [ ! -d /run/live ]; then update-grub > /dev/null 2>&1 || true; fi

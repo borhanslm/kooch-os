@@ -1,0 +1,11 @@
+[Unit]
+Description=KoochOS battery protection: puts back the last choice
+After=sysinit.target
+ConditionPathExists=/etc/kooch/battery-protection
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/kooch-battery restore
+
+[Install]
+WantedBy=multi-user.target
