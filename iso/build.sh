@@ -86,10 +86,11 @@ cp "$I"/ts/*.qm $root/usr/share/calamares/lang/
 
 # The disk picture in the installer is painted by the engine, so that one module is built with our patch.
 # Rebuilt only when the patch or the Calamares version changes.
-key=$(cat "$SRC/installer/disk-view.patch" "$I"/calamares_*.dsc | sha256sum | cut -c1-16)
+# boot-layout.patch: the unencrypted /boot of partition.conf is made only when the disk is encrypted.
+key=$(cat "$SRC/installer/disk-view.patch" "$SRC/installer/boot-layout.patch" "$I"/calamares_*.dsc | sha256sum | cut -c1-16)
 module=$WORK/engine-$key.so
 if [ ! -s "$module" ]; then
-  (cd "$I/src" && patch -p1 < "$SRC/installer/disk-view.patch")
+  (cd "$I/src" && patch -p1 < "$SRC/installer/disk-view.patch" && patch -p1 < "$SRC/installer/boot-layout.patch")
   cmake -S "$I/src" -B "$I/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_SYSCONFDIR=/etc -DWITH_QT6=ON
   ninja -C "$I/build" calamares_viewmodule_partition
   strip -o "$module" "$I/build/src/modules/partition/libcalamares_viewmodule_partition.so"
@@ -98,7 +99,7 @@ mkdir -p $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition
 cp "$module" $root/usr/lib/x86_64-linux-gnu/calamares/modules/partition/libcalamares_viewmodule_partition.so
 
 find $root -type f -exec chmod 644 {} +
-chmod 755 $root/usr/bin/* $root/usr/sbin/* $root/etc/grub.d/*
+chmod 755 $root/usr/bin/* $root/usr/sbin/* $root/etc/grub.d/* $root/etc/initramfs-tools/hooks/*
 find $root -type d -exec chmod 755 {} +
 
 # Where KoochOS itself gets its updates. The folder iso/repository holds kooch.sources and kooch.gpg once there is such a place.

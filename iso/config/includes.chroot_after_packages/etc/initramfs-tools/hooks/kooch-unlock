@@ -1,0 +1,13 @@
+#!/bin/sh
+# KoochOS: the disk password is asked in Persian on the start screen, not as "Please unlock disk luks-…",
+# and the start screen does not show "set up successfully" afterwards.
+PREREQ="cryptroot"
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+for f in "$DESTDIR/usr/lib/cryptsetup/functions" "$DESTDIR/lib/cryptsetup/functions"; do
+    [ -f "$f" ] || continue
+    sed -i 's/Please unlock disk \$CRYPTTAB_NAME: /رمز دیسک کوچ را بنویسید/' "$f"
+    # "luks-…: set up successfully" is not news for anybody; warnings and errors still show.
+    grep -q 'set up successfully"\*) return' "$f" || sed -i '/^cryptsetup_message() {/a\    case "$*" in *"set up successfully"*) return 0 ;; esac' "$f"
+done
+exit 0

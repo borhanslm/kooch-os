@@ -1,0 +1,56 @@
+--- a/src/modules/partition/core/PartitionLayout.cpp	2026-12-17 16:35:16.355303233 -0500
++++ b/src/modules/partition/core/PartitionLayout.cpp	2026-12-17 16:35:16.356667303 -0500
+@@ -213,6 +213,17 @@
+     // Make sure the default FS is sensible; warn and use ext4 if not
+     setDefaultFsType( m_defaultFsType );
+ 
++    // Kooch: an unencrypted /boot partition exists only to let an encrypted system ask its password
++    // on the graphical start screen. Without encryption it is left out, and /boot stays inside the system.
++    QList< PartitionEntry > layout;
++    for ( const auto& e : std::as_const( m_partLayout ) )
++    {
++        if ( !( luksPassphrase.isEmpty() && e.partNoEncrypt && e.partMountPoint == QStringLiteral( "/boot" ) ) )
++        {
++            layout.append( e );
++        }
++    }
++
+     QList< Partition* > partList;
+     // Map each partition entry to its requested size (0 when calculated later)
+     QMap< const PartitionLayout::PartitionEntry*, qint64 > partSectorsMap;
+@@ -221,7 +232,7 @@
+ 
+     // Let's check if we have enough space for each partitions, using the size
+     // propery or the min-size property if unit is in percentage.
+-    for ( const auto& entry : std::as_const( m_partLayout ) )
++    for ( const auto& entry : std::as_const( layout ) )
+     {
+         if ( !entry.partSize.isValid() )
+         {
+@@ -250,7 +261,7 @@
+     if ( availableSectors < 0 )
+     {
+         availableSectors = totalSectors;
+-        for ( const auto& entry : std::as_const( m_partLayout ) )
++        for ( const auto& entry : std::as_const( layout ) )
+         {
+             qint64 sectors = partSectorsMap.value( &entry );
+             if ( entry.partMinSize.isValid() )
+@@ -263,7 +274,7 @@
+     }
+ 
+     // Assign sectors for percentage-defined partitions.
+-    for ( const auto& entry : std::as_const( m_partLayout ) )
++    for ( const auto& entry : std::as_const( layout ) )
+     {
+         if ( entry.partSize.unit() == Calamares::Partition::SizeUnit::Percent )
+         {
+@@ -286,7 +297,7 @@
+     // Create the partitions.
+     currentSector = firstSector;
+     availableSectors = totalSectors;
+-    for ( const auto& entry : std::as_const( m_partLayout ) )
++    for ( const auto& entry : std::as_const( layout ) )
+     {
+         // Adjust partition size based on available space.
+         qint64 sectors = partSectorsMap.value( &entry );

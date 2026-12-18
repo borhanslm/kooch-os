@@ -51,6 +51,67 @@ def mounted_here(path):
     return subprocess.run(['findmnt', '-n', str(path)], capture_output=True).returncode == 0
 
 
+BOOT = Path('/boot')
+KERNELS = STORE / '.kernels'
+PARTS = ('vmlinuz-', 'initrd.img-', 'config-', 'System.map-')
+
+
+def own_boot():
+    """An encrypted Kooch keeps /boot on a small part of its own, outside the system and its points.
+    The kernels of every point are then kept in the store, and going back puts them on that part."""
+    return mounted_here(BOOT) and run('findmnt', '-nro', 'TARGET', '--target', str(BOOT)).strip() == '/boot'
+
+
+def versions(root):
+    """The kernels a system has modules for, so the kernels it can start with."""
+    mods = Path(root) / 'lib/modules'
+    return {d.name for d in mods.iterdir() if (d / 'modules.dep').exists()} if mods.is_dir() else set()
+
+
+def keep_kernels():
+    """Every kernel on /boot, kept once in the store (a new initrd replaces the kept one)."""
+    for k in BOOT.glob('vmlinuz-*'):
+        v = k.name[len('vmlinuz-'):]
+        dest = KERNELS / v
+        dest.mkdir(parents=True, exist_ok=True)
+        for part in PARTS:
+            f = BOOT / (part + v)
+            if f.exists() and (not (dest / f.name).exists() or (dest / f.name).stat().st_mtime < f.stat().st_mtime):
+                tmp = dest / (f.name + '.tmp')
+                tmp.write_bytes(f.read_bytes())
+                os.replace(tmp, dest / f.name)
+
+
+def forget_kernels():
+    """Kernels no point and not the running system can start with."""
+    if not KERNELS.is_dir():
+        return
+    wanted = versions('/') | {v for p in points() for v in versions(STORE / p['id'])}
+    for d in KERNELS.iterdir():
+        if d.name not in wanted:
+            run('rm', '-rf', str(d))
+
+
+def kernels_for(root):
+    """Makes /boot hold exactly the kernels the system in root has modules for. Returns True when /boot changed."""
+    want, changed = versions(root), False
+    for k in list(BOOT.glob('vmlinuz-*')):
+        v = k.name[len('vmlinuz-'):]
+        if v not in want:
+            for part in PARTS:
+                (BOOT / (part + v)).unlink(missing_ok=True)
+            changed = True
+    for v in want:
+        if not (BOOT / f'vmlinuz-{v}').exists() and (KERNELS / v / f'vmlinuz-{v}').exists():
+            for f in (KERNELS / v).iterdir():
+                if not f.name.endswith('.tmp'):
+                    (BOOT / f.name).write_bytes(f.read_bytes())
+            changed = True
+    if not any(BOOT.glob('vmlinuz-*')):
+        raise SystemExit('The kernel of that restore point is not kept any more.')
+    return changed
+
+
 def need():
     if not status()['possible']:
         sys.exit('This computer was installed without restore points.')
@@ -85,6 +146,8 @@ def make(reason):
     finally:
         note.unlink()
     point_root(target, f'@snapshots/{name}')
+    if own_boot():
+        keep_kernels()
     prune()
     grub()
     print(name)
@@ -113,6 +176,8 @@ def prune():
         for p in [p for p in points() if p['reason'] == reason][keep:]:
             if p['id'] != inside:
                 run('btrfs', 'subvolume', 'delete', '--recursive', str(STORE / p['id']))
+    if own_boot():
+        forget_kernels()
 
 
 def delete(name):
@@ -146,6 +211,12 @@ def back(name):
     need()
     if not ID.match(name) or not (STORE / name).is_dir():
         sys.exit('No such restore point.')
+    separate = own_boot()
+    if separate:
+        keep_kernels()  # the present kernels, so going back can be undone
+        missing = [v for v in versions(STORE / name) if not (BOOT / f'vmlinuz-{v}').exists() and not (KERNELS / v / f'vmlinuz-{v}').exists()]
+        if missing and len(missing) == len(versions(STORE / name)):
+            sys.exit('The kernel of that restore point is not kept any more.')
     with top() as disk:
         old = new_name(disk / '@snapshots')
         fresh = disk / '@new'
@@ -163,14 +234,20 @@ def back(name):
         point_root(kept, f'@snapshots/{old}')
         os.sync()
         # The menu belongs to the system that starts next.
-        write_menu(disk / '@/boot/grub/kooch-restore.cfg')
+        if separate:
+            if kernels_for(disk / '@'):
+                run('update-grub')
+        else:
+            write_menu(disk / '@/boot/grub/kooch-restore.cfg')
     print(old)
 
 
 def menu_text():
     """One line per point. /boot is inside the system, so every point starts with its own kernel."""
     kind, _, source = mounted()
-    if kind != 'btrfs' or not STORE.is_dir():
+    if kind != 'btrfs' or not STORE.is_dir() or own_boot():
+        # With /boot on its own part (an encrypted Kooch) the points hold no kernel, and the boot menu could only
+        # reach them after asking the disk password as text. Going back is done from inside Kooch instead.
         return ''
     uuid = run('blkid', '-o', 'value', '-s', 'UUID', source).strip()
     crypt = source.startswith('/dev/mapper/')
