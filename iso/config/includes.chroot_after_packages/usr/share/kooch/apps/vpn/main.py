@@ -4,12 +4,14 @@
   main.py              the window
   main.py FILE         the window, with FILE ready to add (for .ovpn and WireGuard .conf files opened from Files)
 """
+import json
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -67,6 +69,36 @@ def look_at(path):
     return {'kind': '', 'login': False}
 
 
+HELPER = '/usr/sbin/kooch-v2ray'
+
+
+def v2ray(*args, root=True, wait=60):
+    """The helper for V2Ray links (sing-box); everything but the list needs administrator rights, given by polkit."""
+    return subprocess.run((['pkexec', HELPER] if root else [HELPER]) + list(args), capture_output=True, text=True, timeout=wait)
+
+
+def said(r):
+    """The helper writes "Persian|English", sometimes with details on the next lines."""
+    if r.returncode == 0:
+        return ''
+    first = (r.stderr or r.stdout or '').strip().split('\n')[0]
+    if '|' in first:
+        fa, en = first.split('|', 1)
+        return t(fa, en)
+    if 'Not authorized' in first or r.returncode in (126, 127):
+        return t('اجازه داده نشد.', 'It was not allowed.')
+    return first[-220:] or t('انجام نشد.', 'It did not work.')
+
+
+def v2ray_list():
+    if not Path(HELPER).exists():
+        return []
+    try:
+        return json.loads(v2ray('list', root=False, wait=10).stdout or '[]')
+    except (ValueError, subprocess.TimeoutExpired):
+        return []
+
+
 class Vpn(QObject):
     changed = pyqtSignal()
     again = pyqtSignal()
@@ -99,6 +131,8 @@ class Vpn(QObject):
                                 'on': state == 'activated', 'starting': state == 'activating'})
             except Exception:
                 return
+            for x in v2ray_list():
+                out.append({'name': x['name'], 'uuid': 'v2ray:' + x['id'], 'kind': f"V2Ray ({x['kind']})", 'on': x['on'], 'starting': False})
             out.sort(key=lambda x: (not x['on'], x['name'].lower()))
             if out != self._list:
                 self._list = out
@@ -151,9 +185,46 @@ class Vpn(QObject):
 
         def job():
             for other in others:  # one VPN at a time, or neither works
-                nm('connection', 'down', 'uuid', other)
+                if other.startswith('v2ray:'):
+                    v2ray('stop')
+                else:
+                    nm('connection', 'down', 'uuid', other)
+            if uuid.startswith('v2ray:'):
+                return said(v2ray('start' if on else 'stop', uuid[6:]))
             return problem(nm('connection', 'up' if on else 'down', 'uuid', uuid, wait=100))
         self.work(uuid, job)
+
+    @pyqtSlot(str, str)
+    def links(self, text, name):
+        """One or more V2Ray links, or the address of a subscription that sends them."""
+        text = text.strip()
+
+        def job():
+            found = text.split()
+            if re.match(r'https?://', text):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(text, headers={'User-Agent': 'KoochOS'}), timeout=20) as r:
+                        body = r.read(2_000_000).decode('utf-8', 'replace')
+                except OSError:
+                    return t('نشانی اشتراک باز نشد. اینترنت را ببینید؛ شاید خود نشانی هم فیلتر باشد.',
+                             'The subscription address did not open. Check the internet; the address itself may be blocked.')
+                sys.path.insert(0, '/usr/lib/kooch')
+                import v2ray_links
+                found = v2ray_links.subscription(body)
+                if not found:
+                    return t('در این اشتراک لینکی پیدا نشد.', 'No links were found in this subscription.')
+            added, bad = 0, ''
+            for i, link in enumerate(found[:50]):
+                label = name.strip() + (f' {i + 1}' if name.strip() and len(found) > 1 else '') if name.strip() else ''
+                r = v2ray('add', label, link)
+                if r.returncode == 0:
+                    added += 1
+                else:
+                    bad = said(r)
+            if added:
+                self._note = t(f'{str(added).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))} وی‌پی‌ان افزوده شد. حالا با کلیدش روشنش کنید.', f'{added} VPN(s) added. Now turn one on with its switch.')
+            return bad if not added else ''
+        self.work('', job)
 
     @pyqtSlot(str)
     def choose(self, path):
@@ -209,10 +280,8 @@ class Vpn(QObject):
     def paste(self, text):
         """The text of a VPN file, as sellers often send it in a chat. It is kept as a file and added like one."""
         text = text.strip()
-        if re.match(r'(vless|vmess|trojan|ss|ssr|hysteria2?|tuic)://', text, re.I):
-            self._problem = t('این یک لینک V2Ray است (vless، vmess، trojan…). کوچ هنوز این نوع را نمی‌شناسد؛ از فروشنده فایل OpenVPN یا WireGuard، یا سرور و رمز Cisco/L2TP بخواهید.',
-                              'This is a V2Ray link (vless, vmess, trojan…). KoochOS does not know this kind yet; ask the seller for an OpenVPN or WireGuard file, or a Cisco/L2TP server and password.')
-            self.changed.emit()
+        if re.match(r'(vless|vmess|trojan|ss|hysteria2|hy2|tuic)://', text, re.I):
+            self.links(text, '')
             return
         wireguard = bool(re.search(r'^\s*\[Interface\]', text, re.M))
         folder = Path.home() / '.local/share/kooch/vpn'
@@ -267,7 +336,10 @@ class Vpn(QObject):
 
     @pyqtSlot(str)
     def remove(self, uuid):
-        self.work(uuid, lambda: problem(nm('connection', 'delete', 'uuid', uuid)))
+        if uuid.startswith('v2ray:'):
+            self.work(uuid, lambda: said(v2ray('delete', uuid[6:])))
+        else:
+            self.work(uuid, lambda: problem(nm('connection', 'delete', 'uuid', uuid)))
 
     @pyqtSlot(str)
     def edit(self, uuid):

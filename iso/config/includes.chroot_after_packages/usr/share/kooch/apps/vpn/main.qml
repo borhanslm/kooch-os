@@ -25,7 +25,7 @@ QQC.ApplicationWindow {
     Connections {
         target: vpn
         function onChanged() {
-            if (vpn.note !== "" && vpn.busy === "") { add.way = ""; address.text = ""; suser.text = ""; spass.text = ""; spsk.text = ""; sname.text = "" }
+            if (vpn.note !== "" && vpn.busy === "") { add.way = ""; address.text = ""; suser.text = ""; spass.text = ""; spsk.text = ""; sname.text = ""; linkText.text = ""; linkName.text = "" }
         }
     }
 
@@ -79,7 +79,7 @@ QQC.ApplicationWindow {
                             T { opacity: 0.65; font.pixelSize: win.u * 0.72; text: row.modelData.kind + " · " + (row.modelData.on ? win.t("روشن", "On") : row.modelData.starting ? win.t("در حال وصل شدن", "Connecting") : win.t("خاموش", "Off")) } }
                         Pill { visible: row.asking; danger: true; text: win.t("بله، پاک کن", "Yes, delete"); onClicked: vpn.remove(row.modelData.uuid) }
                         Pill { visible: row.asking; text: win.t("نه", "No"); onClicked: row.asking = false }
-                        QQC.ToolButton { visible: !row.asking; icon.name: "configure"; onClicked: vpn.edit(row.modelData.uuid)
+                        QQC.ToolButton { visible: !row.asking && row.modelData.uuid.indexOf("v2ray:") !== 0; icon.name: "configure"; onClicked: vpn.edit(row.modelData.uuid)
                             Accessible.name: win.t("تنظیم", "Settings"); QQC.ToolTip.text: Accessible.name; QQC.ToolTip.visible: hovered; QQC.ToolTip.delay: 300 }
                         QQC.ToolButton { visible: !row.asking; icon.name: "edit-delete"; enabled: vpn.busy === ""; onClicked: row.asking = true
                             Accessible.name: win.t("پاک کردن", "Delete"); QQC.ToolTip.text: Accessible.name; QQC.ToolTip.visible: hovered; QQC.ToolTip.delay: 300 }
@@ -136,9 +136,17 @@ QQC.ApplicationWindow {
                             Pill { main: true; enabled: address.text.trim() !== "" && vpn.busy === ""; text: win.t("افزودن", "Add")
                                 onClicked: { vpn.server(add.kind, sname.text, address.text, suser.text, spass.text, spsk.text); spass.text = ""; spsk.text = "" } } }
 
-                        T { visible: add.way === "link"; opacity: 0.8; font.pixelSize: win.u * 0.8
-                            text: win.t("لینک‌های V2Ray (vless، vmess، trojan…) هنوز در کوچ کار نمی‌کنند. از فروشنده یک فایل OpenVPN یا WireGuard، یا سرور و رمز Cisco یا L2TP بخواهید؛ بیشتر فروشنده‌ها این‌ها را هم دارند.",
-                                        "V2Ray links (vless, vmess, trojan…) do not work in KoochOS yet. Ask the seller for an OpenVPN or WireGuard file, or a Cisco or L2TP server and password; most sellers have these too.") }
+                        ColumnLayout { visible: add.way === "link"; spacing: win.u * 0.45; Layout.fillWidth: true
+                            T { opacity: 0.75; font.pixelSize: win.u * 0.78
+                                text: win.t("لینک یا لینک‌ها را اینجا بچسبانید (vless، vmess، trojan، ss، hy2). اگر فروشنده «لینک اشتراک» داده است که با https:// شروع می‌شود، همان را بچسبانید تا همه‌ی سرورهایش اضافه شوند.",
+                                            "Paste the link or links here (vless, vmess, trojan, ss, hy2). If the seller gave a subscription link starting with https://, paste that and all its servers are added.") }
+                            QQC.TextArea { id: linkText; Layout.fillWidth: true; Layout.preferredHeight: win.u * 4.5; wrapMode: TextEdit.WrapAnywhere
+                                placeholderText: "vless://…   vmess://…   https://…"
+                                LayoutMirroring.enabled: false; horizontalAlignment: Text.AlignLeft; font.pixelSize: win.u * 0.76 }
+                            Label { text: win.t("نام (دلخواه)", "Name (any)") }
+                            QQC.TextField { id: linkName; Layout.fillWidth: true }
+                            Pill { main: true; enabled: linkText.text.trim() !== "" && vpn.busy === ""; text: win.t("افزودن", "Add")
+                                onClicked: { vpn.links(linkText.text, linkName.text) } } }
                         Pill { text: win.t("تنظیم پیشرفته (همه‌ی نوع‌ها)", "Advanced (every kind)"); onClicked: vpn.edit("") } }
 
                     ColumnLayout { visible: vpn.ready.path !== ""; spacing: win.u * 0.5; Layout.fillWidth: true

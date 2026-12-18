@@ -29,7 +29,7 @@ Maintainer: KoochOS
 Section: metapackages
 Priority: optional
 Installed-Size: $(du -sk "$P/usr" "$P/etc" | awk '{s+=$1} END {print s}')
-Depends: python3, python3-pyqt6, python3-gi, plasma-desktop, pciutils, mokutil, fwupd, libglib2.0-bin, libcanberra-pulse, libpipewire-0.3-common, plymouth, plymouth-themes
+Depends: python3, python3-pyqt6, python3-gi, plasma-desktop, pciutils, mokutil, fwupd, libglib2.0-bin, libcanberra-pulse, libpipewire-0.3-common, plymouth, plymouth-themes, kooch-sing-box
 Kooch-News: $news
 Description: KoochOS itself: the desktop, its programs and its Persian words
  Menu, calendar, store, guide, go-back button, internet window and the look of KoochOS.

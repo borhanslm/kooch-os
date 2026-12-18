@@ -110,6 +110,8 @@ fi
 # Everything of our own becomes one package, so an installed computer can get a newer one. The last hook installs it.
 bash "$SRC/package/build.sh" "$PWD/$root" "$VERSION.$(date +%Y%m%d.%H%M)" "$TMPDIR/kooch-desktop.deb"
 mkdir -p $root/usr/share/kooch && cp "$TMPDIR/kooch-desktop.deb" $root/usr/share/kooch/
+# sing-box comes in a package of its own (package/sing-box-deb.sh); kooch-desktop depends on it.
+bash "$SRC/package/sing-box-deb.sh" $root/usr/share/kooch/kooch-sing-box.deb
 cp "$TMPDIR/kooch-desktop.deb" "$OUT/"
 
 # Every package waits until it is really written to the disk, which takes most of the time of a build. While building,

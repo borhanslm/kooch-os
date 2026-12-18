@@ -1,0 +1,117 @@
+#!/usr/bin/python3
+"""V2Ray links for Kooch's VPN window, run by sing-box (package kooch-sing-box).
+
+  kooch-v2ray add NAME LINK     keeps a link; prints its id. Only the link comes in, never a configuration.
+  kooch-v2ray start ID          turns it on (and every other one off)
+  kooch-v2ray stop [ID]         turns it off (without ID: all)
+  kooch-v2ray delete ID
+  kooch-v2ray list              JSON, also for people without administrator rights
+"""
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, '/usr/lib/kooch')
+import v2ray_links  # noqa: E402
+
+STORE = Path('/etc/kooch/v2ray')
+SINGBOX = '/usr/lib/kooch/sing-box/sing-box'
+ID = re.compile(r'^v[0-9a-f]{8}$')
+
+
+def unit(i):
+    return f'kooch-v2ray@{i}.service'
+
+
+def active(i):
+    return subprocess.run(['systemctl', 'is-active', '--quiet', unit(i)]).returncode == 0
+
+
+def ids():
+    return sorted(p.stem for p in STORE.glob('v*.meta') if ID.match(p.stem)) if STORE.is_dir() else []
+
+
+def need_id(i):
+    if not ID.match(i or '') or not (STORE / f'{i}.meta').exists():
+        sys.exit('no such VPN')
+    return i
+
+
+def add(name, link):
+    try:
+        conf, guessed, kind = v2ray_links.config(link)
+    except v2ray_links.LinkError as e:
+        sys.exit(str(e))
+    STORE.mkdir(parents=True, exist_ok=True)
+    os.chmod(STORE, 0o755)
+    i = 'v' + secrets.token_hex(4)
+    path = STORE / f'{i}.json'
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(conf, f, indent=1)
+    check = subprocess.run([SINGBOX, 'check', '-c', str(path)], capture_output=True, text=True)
+    if check.returncode != 0:
+        path.unlink()
+        sys.exit('sing-box نتوانست این لینک را بخواند.|sing-box could not read this link.\n' + check.stderr.strip()[-300:])
+    meta = {'name': re.sub(r'[\x00-\x1f\x7f]', '', name.strip())[:80] or guessed, 'kind': kind,
+            'server': conf['outbounds'][0]['server']}
+    (STORE / f'{i}.meta').write_text(json.dumps(meta, ensure_ascii=False))
+    os.chmod(STORE / f'{i}.meta', 0o644)
+    print(i)
+
+
+def stop(only=None):
+    for i in ([only] if only else ids()):
+        if active(i):
+            subprocess.run(['systemctl', 'stop', unit(i)])
+
+
+def start(i):
+    stop()
+    subprocess.run(['systemctl', 'reset-failed', unit(i)], capture_output=True)
+    subprocess.run(['systemctl', 'start', unit(i)], check=False)
+    for _ in range(40):  # the tunnel is up when its network card is there
+        if Path('/sys/class/net/kooch-vpn').exists() and active(i):
+            return
+        if subprocess.run(['systemctl', 'is-failed', '--quiet', unit(i)]).returncode == 0:
+            break
+        time.sleep(0.25)
+    log = subprocess.run(['journalctl', '-u', unit(i), '-n', '5', '-o', 'cat', '--no-pager'], capture_output=True, text=True).stdout
+    stop(i)
+    sys.exit('وی‌پی‌ان روشن نشد.|The VPN did not start.\n' + log.strip()[-400:])
+
+
+def delete(i):
+    stop(i)
+    for f in (STORE / f'{i}.json', STORE / f'{i}.meta'):
+        f.unlink(missing_ok=True)
+
+
+def listing():
+    out = []
+    for i in ids():
+        meta = json.loads((STORE / f'{i}.meta').read_text())
+        out.append({'id': i, **meta, 'on': active(i)})
+    print(json.dumps(out, ensure_ascii=False))
+
+
+action, *args = sys.argv[1:] or ['help']
+if action == 'list':
+    listing()
+elif os.geteuid() != 0:
+    sys.exit('Administrator rights are needed.')
+elif action == 'add' and len(args) == 2:
+    add(*args)
+elif action == 'start' and len(args) == 1:
+    start(need_id(args[0]))
+elif action == 'stop':
+    stop(need_id(args[0]) if args else None)
+elif action == 'delete' and len(args) == 1:
+    delete(need_id(args[0]))
+else:
+    sys.exit(__doc__)

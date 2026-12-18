@@ -3,8 +3,9 @@
 set -euo pipefail
 
 # KoochOS itself, as a package (see package/build.sh): the menu, the programs, the look and the Persian words.
+dpkg -i /usr/share/kooch/kooch-sing-box.deb
 KOOCH_BUILD=1 dpkg -i /usr/share/kooch/kooch-desktop.deb
-rm /usr/share/kooch/kooch-desktop.deb
+rm /usr/share/kooch/kooch-desktop.deb /usr/share/kooch/kooch-sing-box.deb
 dpkg-query -W -f='${db:Status-Status}' kooch-desktop | grep -q '^installed$'
 
 # Languages

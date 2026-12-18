@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- KoochOS: V2Ray links in the VPN window. Like adding a VPN in the network settings, the person at the computer
+     needs no password; the helper takes only a link, never a configuration. -->
+<policyconfig>
+  <action id="org.kooch.v2ray">
+    <description>VPN through a V2Ray link</description>
+    <description xml:lang="fa">وی‌پی‌ان با لینک V2Ray</description>
+    <message>Turn a VPN on or off</message>
+    <message xml:lang="fa">روشن یا خاموش کردن وی‌پی‌ان</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/kooch-v2ray</annotate>
+  </action>
+</policyconfig>
