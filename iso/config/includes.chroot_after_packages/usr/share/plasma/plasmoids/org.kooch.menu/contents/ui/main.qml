@@ -187,6 +187,13 @@ PlasmoidItem {
                     text: menu.pinned ? root.t("برداشتن از سنجاق‌شده‌ها", "Unpin") : root.t("سنجاق کردن", "Pin")
                     onClicked: menu.pinned ? root.pins.removeFavorite(menu.favorite) : root.pins.addFavorite(menu.favorite, -1)
                 }
+                PlasmaExtras.MenuItem {
+                    // A program's icon on the desktop, as on the old desktop; only names of programs, never a path.
+                    enabled: /^(applications:)?[A-Za-z0-9._+@-]+\.desktop$/.test(menu.favorite)
+                    icon: "user-desktop"
+                    text: root.t("افزودن به میزکار", "Add to desktop")
+                    onClicked: { root.expanded = false; shell.connectSource("kooch-desktop-icon '" + menu.favorite + "'") }
+                }
             }
 
             ListView {
@@ -211,7 +218,16 @@ PlasmoidItem {
                             PC.Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; elide: Text.ElideMiddle; visible: text !== ""; text: line.model.description ?? ""; opacity: 0.65; font.pixelSize: Kirigami.Units.gridUnit * 0.68; textFormat: Text.PlainText }
                         }
                     }
-                    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: page.run(list.model, line.index) }
+                    MouseArea {
+                        id: over; anchors.fill: parent; hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: event => {
+                            if (event.button === Qt.LeftButton) return page.run(list.model, line.index)
+                            const id = line.model.favoriteId ?? ""
+                            if (id === "") return
+                            menu.favorite = id; menu.visualParent = line; menu.openRelative()
+                        }
+                    }
                 }
             }
             PC.Label {

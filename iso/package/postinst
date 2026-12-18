@@ -50,6 +50,13 @@ quietboot() {
   done
   mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-2
 }
+# The alarm clock's helper starts at log-in only when an alarm is set (usr/lib/kooch/needed). Its unit name holds a
+# backslash, so this drop-in is written here and not kept among the files of the image.
+lean() {
+  d='/etc/systemd/user/app-org.kde.kclockd\x2dautostart@.service.d'
+  mkdir -p "$d"
+  printf '[Service]\nExecCondition=/bin/sh /usr/lib/kooch/needed kclock\n' > "$d/kooch.conf"
+}
 case "$1" in
 triggered) words; sh /usr/lib/kooch/xkb-rule || true ;;
 configure)
@@ -57,6 +64,7 @@ configure)
   words
   speed
   keyboard
+  lean
   sh /usr/lib/kooch/xkb-rule || true
   bootscreen
   quietboot

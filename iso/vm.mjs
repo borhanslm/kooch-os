@@ -1,7 +1,7 @@
 // A test machine that stays up, for trying changes without building a new ISO.
 //   node vm.mjs start [iso] [memoryMB] [fa|en] | ask "<command as root>" | user "<command in the desktop session>" | key <qemu key>... | type <text> | shot <name> | stop
 // drag <x1> <y1> <x2> <y2> moves with the button held.
-// click <x> <y> uses screen pixels of the last screenshot (1280x800).
+// click <x> <y> uses screen pixels of the last screenshot (1280x800); rclick <x> <y> is the right button.
 // DISK=file.raw adds a virtual hard disk; UEFI=1 uses UEFI firmware; "boot [memoryMB]" starts from that disk alone, like a real computer.
 // SECURE=1 turns Secure Boot on with Microsoft's keys (with UEFI=1). OFFLINE=1 takes the network away. "plain [iso] [memoryMB]" starts the ISO through its own boot menu.
 // "stick <file.img> [memoryMB]" starts from that file as a USB stick.
@@ -72,10 +72,10 @@ async function boot([memory = '2048']) {
   mkdirSync(RUN); mkdirSync(SHARE, { recursive: true });
   launch(common(memory));
 }
-const click = ([x, y]) => new Promise((resolve, reject) => {
+const click = ([x, y], which = 'left') => new Promise((resolve, reject) => {
   const s = connect(`${RUN}/qmp`);
   const axis = (a, v, max) => ({ type: 'abs', data: { axis: a, value: Math.round(v / max * 32767) } });
-  const button = (down) => ({ type: 'btn', data: { button: 'left', down } });
+  const button = (down) => ({ type: 'btn', data: { button: which, down } });
   const send = (events) => s.write(`${JSON.stringify({ execute: 'input-send-event', arguments: { events } })}\n`);
   s.on('error', reject); s.resume();
   s.on('connect', async () => {
@@ -142,7 +142,7 @@ async function stick([image, memory = '4096']) {
 }
 
 const actions = {
-  start, boot, plain, stick, click, drag, shot: ([n]) => shot(n),
+  start, boot, plain, stick, click, rclick: (a) => click(a, 'right'), drag, shot: ([n]) => shot(n),
   ask: async ([c]) => console.log(await ask(c)),
   user: async ([c]) => console.log(await ask(session(c))),
   key: async (keys) => { for (const k of keys) { await monitor(`sendkey ${k}`); await pause(0.15); } },

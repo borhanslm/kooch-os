@@ -1,0 +1,15 @@
+#!/bin/sh
+# KoochOS: puts a program's icon on the desktop (the menu's "Add to desktop").
+#   kooch-desktop-icon NAME.desktop
+name=$(basename "${1#applications:}")
+case "$name" in *.desktop) ;; *) exit 1 ;; esac
+f=
+for d in "${XDG_DATA_HOME:-$HOME/.local/share}" $(echo "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' '); do
+    if [ -f "$d/applications/$name" ]; then f="$d/applications/$name"; break; fi
+done
+[ -n "$f" ] || exit 1
+desk=$(xdg-user-dir DESKTOP 2>/dev/null)
+[ -n "$desk" ] && [ "$desk" != "$HOME" ] || desk="$HOME/Desktop"
+mkdir -p "$desk"
+# A launcher on the desktop opens without a warning only when it may be run.
+cp "$f" "$desk/$name" && chmod +x "$desk/$name"

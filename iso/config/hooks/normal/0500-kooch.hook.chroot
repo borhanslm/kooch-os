@@ -127,3 +127,8 @@ mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1 /var/lib/kooch/boot-2
 
 # Shift and then right Alt switches the keyboard language too (option kooch:ralt_shift in /etc/xdg/kxkbrc).
 sh /usr/lib/kooch/xkb-rule
+
+# The alarm clock's helper starts at log-in only when an alarm is set (see package/postinst, lean).
+d='/etc/systemd/user/app-org.kde.kclockd\x2dautostart@.service.d'
+mkdir -p "$d"
+printf '[Service]\nExecCondition=/bin/sh /usr/lib/kooch/needed kclock\n' > "$d/kooch.conf"

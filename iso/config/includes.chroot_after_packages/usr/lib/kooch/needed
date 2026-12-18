@@ -1,0 +1,11 @@
+#!/bin/sh
+# KoochOS: background programs that start at log-in only when the person uses what they are for (less memory).
+#   needed kaccess|kclock      exit 0: start it
+c=${XDG_CONFIG_HOME:-$HOME/.config}
+case "$1" in
+    # sticky keys, visual bell and the like are switched on in Settings > Accessibility, which writes kaccessrc
+    kaccess) grep -qi '=true' "$c/kaccessrc" 2>/dev/null ;;
+    # the alarm clock keeps its alarms in kclockdrc; without alarms the clock app starts its own helper when opened
+    kclock) [ -s "$c/kclockdrc" ] ;;
+    *) exit 0 ;;
+esac
