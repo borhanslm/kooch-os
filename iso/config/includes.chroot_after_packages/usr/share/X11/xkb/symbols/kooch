@@ -1,0 +1,12 @@
+// KoochOS: right Alt is Alt, and Shift with right Alt switches the keyboard language, in either order.
+// The Persian layout makes right Alt a third-level key, and lv3:ralt_alt, which undoes that, also took away
+// the language switch of grp:alt_shift_toggle when Shift is pressed first.
+default partial modifier_keys
+xkb_symbols "ralt_shift" {
+    key <RALT> {
+        type[Group1] = "TWO_LEVEL", type[Group2] = "TWO_LEVEL",
+        symbols[Group1] = [ Alt_R, ISO_Next_Group ],
+        symbols[Group2] = [ Alt_R, ISO_Next_Group ]
+    };
+    modifier_map Mod1 { <RALT> };
+};

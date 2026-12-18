@@ -123,3 +123,6 @@ plymouth-set-default-theme bgrt
 # No "Loading Linux ..." text from GRUB on the way (the installer's grubcfg.conf adds the quiet kernel options).
 sed -i 's/^quiet_boot="0"$/quiet_boot="1"/' /etc/grub.d/10_linux
 mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-1 /var/lib/kooch/boot-2
+
+# Shift and then right Alt switches the keyboard language too (option kooch:ralt_shift in /etc/xdg/kxkbrc).
+sh /usr/lib/kooch/xkb-rule

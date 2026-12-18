@@ -1,0 +1,8 @@
+#!/bin/sh
+# KoochOS: adds one line to the system keyboard rules, for the option kooch:ralt_shift (usr/share/X11/xkb/symbols/kooch).
+# The desktop (KWin) reads keyboard rules only from /usr/share/X11/xkb, and an update of xkb-data brings that file back
+# without our line; the package trigger runs this again then.
+rules=/usr/share/X11/xkb/rules/evdev
+[ -f "$rules" ] || exit 0
+grep -q 'kooch:ralt_shift' "$rules" && exit 0
+printf '\n! option\t=\tsymbols\n  kooch:ralt_shift\t=\t+kooch(ralt_shift)\n' >> "$rules"

@@ -338,6 +338,17 @@ for f in glob.glob(str(ROOT / 'usr/share/solid/actions/*.desktop')):
     if new != text:
         put(Path(f), new)
 
+# The pages of the system monitor carry their titles in the page files, with every language but Persian.
+PAGES = {'Overview': 'نمای کلی', 'Applications': 'برنامه‌ها', 'History': 'پیشینه', 'Processes': 'پردازه‌ها', 'CPU': 'پردازنده',
+         'Disk': 'دیسک', 'Memory': 'حافظه', 'Network': 'شبکه', 'Network & System': 'شبکه و سیستم', 'Network Rates': 'سرعت شبکه',
+         'Networks': 'شبکه‌ها', 'System': 'سیستم'}
+for f in glob.glob(str(ROOT / 'usr/share/plasma-systemmonitor/*.page')):
+    text = Path(f).read_text(encoding='utf-8')
+    new = re.sub(r'^Title\[fa[^\]]*\]=.*\n', '', text, flags=re.M)
+    new = re.sub(r'^Title=(.*)$', lambda m: f'{m[0]}\nTitle[fa]={PAGES[m[1]]}' if m[1] in PAGES else m[0], new, flags=re.M)
+    if new != text:
+        put(Path(f), new)
+
 # Programs get names that say what they do, as on the old desktop.
 APPS = {
     'org.kde.dolphin': 'فایل‌ها', 'org.kde.konsole': 'ترمینال', 'org.kde.kate': 'یادداشت', 'org.kde.gwenview': 'عکس‌ها', 'org.kde.okular': 'خواندن PDF', 'org.kde.ark': 'فایل فشرده', 'org.kde.kcalc': 'ماشین‌حساب',

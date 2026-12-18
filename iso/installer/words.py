@@ -17,7 +17,11 @@ REPLACE = ('<strong>جای یکی از بخش‌های دیسک</strong><br/>ف�
            '<strong>In place of one partition</strong><br/>Only the partition you choose is erased, and %1 takes its place.')
 
 # (context, English source): (Persian, English or None to keep it). Keep every %1, %2: the engine fills them in order.
+# Sentences whose Persian may leave out a %N: the window title says «کوچ», not the Latin product name.
+DROP = {('CalamaresWindow', '%1 Installer')}
+
 WORDS = {
+    ('CalamaresWindow', '%1 Installer'): ('نصب کوچ', None),
     (P, 'Select storage de&vice:'): ('کوچ کجا نصب شود؟', 'Where should KoochOS go?'),
     (P, 'Current:'): ('الان:', 'Now:'),
     (P, 'After:'): ('بعد از نصب:', 'After installing:'),
@@ -145,7 +149,7 @@ for lang, pick in (('fa', 0), ('en', 1)):
             new = WORDS[key][pick]
             if new is None:
                 continue
-            assert holes(new) == holes(key[1]), f'placeholders differ: {key}'
+            assert key in DROP or holes(new) == holes(key[1]), f'placeholders differ: {key}'
             t = m.find('translation')
             t.text = new
             t.attrib.pop('type', None)

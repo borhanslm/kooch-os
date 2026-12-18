@@ -51,12 +51,13 @@ quietboot() {
   mkdir -p /var/lib/kooch && touch /var/lib/kooch/boot-2
 }
 case "$1" in
-triggered) words ;;
+triggered) words; sh /usr/lib/kooch/xkb-rule || true ;;
 configure)
   sh /usr/share/kooch/identity.sh
   words
   speed
   keyboard
+  sh /usr/lib/kooch/xkb-rule || true
   bootscreen
   quietboot
   # Persian names of disks are read again at once, not only after a restart.

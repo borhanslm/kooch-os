@@ -7,3 +7,7 @@ interest-noawait /usr/share/solid
 interest-noawait /usr/share/systemsettings
 interest-noawait /usr/lib/x86_64-linux-gnu/qt6/plugins
 interest-noawait /usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/breeze
+# Keyboard rules come back from xkb-data without Kooch's line (usr/lib/kooch/xkb-rule).
+interest-noawait /usr/share/X11/xkb/rules
+# The page titles of the system monitor (kde.py adds the Persian ones).
+interest-noawait /usr/share/plasma-systemmonitor
