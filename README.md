@@ -111,3 +111,10 @@ cd iso && sudo bash build.sh
 - **Principles:** no AI, no telemetry; runs on 4 GB laptops.
 
 Status: **0.9, testing on real hardware.** Code is GPL-3.0-or-later; the Vazirmatn font is SIL OFL 1.1; sing-box is GPL-3.0 (official release, see `iso/vendor/sing-box.sh`).
+
+## Contributors · مشارکت‌کنندگان
+
+- [Borhan Soleiman Mohammadi](https://github.com/borhanslm) — Creator and maintainer of KoochOS.
+- [Codex](https://github.com/codex) — OpenAI coding assistant that helped prepare the 0.9 release, write the download guide and make the build and test scripts portable.
+
+برای مشارکت در آزمایش کوچ، [راهنمای اجرای آزمایشی](docs/TRY_ON_LAPTOP.md) را بخوانید و [مشکل‌های دستگاهتان را گزارش کنید](https://github.com/borhanslm/kooch-os/issues/new).
