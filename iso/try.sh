@@ -3,7 +3,7 @@
 # It has its own virtual disk. While that is empty the USB image starts; after an installation the installed system does.
 # Nothing here can reach the real disks of the computer.
 set -u
-OUT=${OUT:-/mnt/f/kooch/out}
+OUT=${OUT:-/srv/kooch/out}
 HOME_DIR=${WORK:-/srv/kooch}/try
 iso=$(ls -v "$OUT"/kooch-*-amd64.iso | tail -1)
 mkdir -p "$HOME_DIR"

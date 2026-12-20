@@ -5,12 +5,12 @@ import { connect } from 'node:net';
 import { mkdirSync } from 'node:fs';
 
 const mode = process.argv[2] ?? 'bios';
-const OUT = process.env.OUT || '/mnt/f/kooch/out';
+const OUT = process.env.OUT || '/srv/kooch/out';
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 mkdirSync(`${OUT}/shots`, { recursive: true });
 const firmware = mode === 'uefi' ? ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd'] : [];
 const vm = spawn('qemu-system-x86_64', ['-machine', 'q35', '-accel', 'kvm', '-cpu', 'max', '-m', '2048', '-smp', '2', ...firmware,
-  '-cdrom', `${OUT}/kooch-0.5-amd64.iso`, '-vga', 'std', '-display', 'none', '-monitor', `unix:/tmp/mon-${mode},server,nowait`], { stdio: 'inherit' });
+  '-cdrom', `${OUT}/kooch-0.9-amd64.iso`, '-vga', 'std', '-display', 'none', '-monitor', `unix:/tmp/mon-${mode},server,nowait`], { stdio: 'inherit' });
 await pause(2);
 const monitor = connect(`/tmp/mon-${mode}`);
 monitor.resume();

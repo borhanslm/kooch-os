@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")" && pwd)
-OUT=${OUT:-/mnt/f/kooch/out}
+OUT=${OUT:-/srv/kooch/out}
 WORK=${WORK:-/srv/kooch}
 VERSION=0.9
 export TMPDIR=$WORK/tmp

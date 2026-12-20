@@ -15,6 +15,10 @@
 <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-informational?style=flat-square">
 <img alt="Status" src="https://img.shields.io/badge/status-0.9_testing-orange?style=flat-square">
 
+**[دانلود فایل نصب کوچ ۰٫۹ (آزمایشی)](https://github.com/borhanslm/kooch-os/releases/tag/v0.9-test)** · [راهنمای ساخت فلش](docs/TRY_ON_LAPTOP.md) · [گزارش مشکل](https://github.com/borhanslm/kooch-os/issues/new)
+
+برای رایانه‌های ۶۴ بیتی Intel و AMD، هر سه بخش را دانلود و طبق راهنما به یک فایل ISO تبدیل کنید.
+
 <img src="docs/screenshots/menu.jpg" width="100%" alt="میزکار و منوی کوچ">
 
 </div>
@@ -96,6 +100,8 @@ cd iso && sudo bash build.sh
 ---
 
 ## English
+
+[Download the 0.9 test ISO for x86-64](https://github.com/borhanslm/kooch-os/releases/tag/v0.9-test) · Join all three parts and verify the checksum before use.
 
 **KoochOS** is a Debian 13 + KDE Plasma 6 distribution made for Persian speakers moving from Windows: Persian and right-to-left everywhere, from the installer to the last settings page, and simple windows where Linux used to need a terminal.
 

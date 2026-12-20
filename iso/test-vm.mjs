@@ -5,8 +5,8 @@ import { connect } from 'node:net';
 import { mkdirSync, existsSync } from 'node:fs';
 
 const [memory = '2048', cpus = '2', lang = 'fa'] = process.argv.slice(2);
-const OUT = process.env.OUT || '/mnt/f/kooch/out';
-const ISO = `${OUT}/kooch-0.5-amd64.iso`;
+const OUT = process.env.OUT || '/srv/kooch/out';
+const ISO = `${OUT}/kooch-0.9-amd64.iso`;
 const SHOTS = `${OUT}/shots`;
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 mkdirSync(SHOTS, { recursive: true });

@@ -1,6 +1,8 @@
 node_modules/
 academy/data/
 *.iso
+*.iso.[0-9][0-9][0-9]
+__pycache__/
 *.log
 iso/out/
 iso-builder.log
